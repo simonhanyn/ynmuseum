@@ -10,14 +10,13 @@ function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
-const kakao = /KAKAOTALK/i.test(navigator.userAgent)
 function readVertical(file='poster', page=1){
   const pages = docs.flatMap(([name,label]) =>
     (name==='poster' ? [1] : [1,2]).map(number=>({name,label,number})))
   const start = pages.findIndex(item=>item.name===file && item.number===page)
-  show('<section class="vertical-reader"><header><button class="catalog">자료 목록</button><span>성경필사</span></header><div class="paper-stack"></div></section>')
+  show('<section class="vertical-reader"><header><button class="catalog">← 책으로</button><span>성경필사</span></header><div class="paper-stack"></div></section>')
   d.classList.add('reading')
-  $('.catalog').onclick = library
+  $('.catalog').onclick = ()=>openDoc(file)
   const stack = $('.paper-stack')
   pages.forEach(({name,label,number},index)=>{
     const sheet = document.createElement('figure')
@@ -43,20 +42,15 @@ function readVertical(file='poster', page=1){
     }
   }
 }
-if(kakao || new URLSearchParams(location.search).get('view')==='read') readVertical()
 function openDoc(file='poster'){
-  if(kakao || matchMedia('(max-width: 800px), (pointer: coarse) and (orientation: portrait)').matches){
-    readVertical(file)
-    return
-  }
   const spreads = docs.map(([name,label])=>{
     const sheet = document.createElement('div')
     sheet.className = 'sheet'
     const pages = name === 'poster' ? [1] : [1,2]
     for(const page of pages){
-      const link = document.createElement('a')
+      const link = document.createElement('button')
       link.className = 'leaf'
-      link.href = '?view=read'
+      link.type = 'button'
       link.onclick = event=>{
         event.preventDefault()
         readVertical(name,page)
