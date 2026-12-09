@@ -4,25 +4,27 @@ function show(html){d.classList.remove('reading');c.innerHTML=html;if(!d.open)d.
 on('close',()=>d.close());d.onclose=()=>{if(!d.open){d.classList.remove('reading');c.replaceChildren()}};d.onclick=a=>{if(a.target===d)d.close()}
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
-on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 매뉴얼, 필사 예시, 포스터를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
-const docs=[['poster','2027 성경필사 포스터'],['manual','성경필사 요령 매뉴얼'],['psalms','시편 131–132편 성경필사 작성 예시']]
-function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');for(const [file,label] of docs){const button=document.createElement('button');button.innerHTML='<img alt="" src="'+(file==='psalms'?'leaf-psalms-1':file)+'.jpg"><span>'+label+'</span>';button.onclick=()=>openDoc(file);$('.docs').append(button)}}
+on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 시편 131–132편 필사 예시를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
+const label = '시편 131–132편 성경필사 작성 예시'
+const pages = [1,2].map(number=>({number,src:'leaf-psalms-'+number+'.jpg'}))
+function library(){
+  show('<h2>성경필사 자료</h2><div class="docs"><button><img alt="" src="'+pages[0].src+'"><span>'+label+'</span></button></div>')
+  $('.docs button').onclick = openDoc
+}
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
-function readVertical(file='poster', page=1){
-  const pages = docs.flatMap(([name,label]) =>
-    (name==='poster' ? [1] : [1,2]).map(number=>({name,label,number})))
-  const start = pages.findIndex(item=>item.name===file && item.number===page)
+function readVertical(page){
+  const start = page-1
   show('<section class="vertical-reader"><header><button class="catalog">← 책으로</button><span>성경필사</span></header><div class="paper-stack"></div></section>')
   d.classList.add('reading')
-  $('.catalog').onclick = ()=>openDoc(file)
+  $('.catalog').onclick = openDoc
   const stack = $('.paper-stack')
-  pages.forEach(({name,label,number},index)=>{
+  pages.forEach(({src,number},index)=>{
     const sheet = document.createElement('figure')
     const image = new Image()
     image.alt = label+' '+number+'쪽'
-    image.src = 'leaf-'+name+'-'+number+'.jpg'
+    image.src = src
     const caption = document.createElement('figcaption')
     caption.textContent = label+' · '+(index+1)+' / '+pages.length
     sheet.append(caption,image)
@@ -42,104 +44,22 @@ function readVertical(file='poster', page=1){
     }
   }
 }
-function openDoc(file='poster'){
-  const spreads = docs.map(([name,label])=>{
-    const sheet = document.createElement('div')
-    sheet.className = 'sheet'
-    const pages = name === 'poster' ? [1] : [1,2]
-    for(const page of pages){
-      const link = document.createElement('button')
-      link.className = 'leaf'
-      link.type = 'button'
-      link.onclick = event=>{
-        event.preventDefault()
-        readVertical(name,page)
-      }
-      const image = new Image()
-      image.alt = label+' '+page+'쪽'
-      image.src = 'leaf-'+name+'-'+page+'.jpg'
-      const caption = document.createElement('span')
-      caption.textContent = label+' · 크게 보기'
-      link.append(image,caption)
-      sheet.append(link)
-    }
-    return sheet
-  })
-  show('<button class="back">← 자료 목록</button><div class="spread"></div><div class="controls"><button id="prev">← 이전</button><span id="count" aria-live="polite"></span><button id="next">다음 →</button></div>')
+function openDoc(){
+  show('<button class="back">← 자료 목록</button><div class="spread"><div class="sheet"></div></div>')
   $('.back').onclick = library
-  const stage = $('.spread'), prev = $('#prev'), next = $('#next'), count = $('#count')
-  let current = Math.max(0,docs.findIndex(([name])=>name===file))
-  let busy = false
-  function draw(){
-    stage.replaceChildren(spreads[current])
-    prev.disabled = current === 0
-    next.disabled = current === spreads.length-1
-    count.textContent = ['1','2–3','4–5'][current]+' / 5'
+  const sheet = $('.sheet')
+  for(const {src,number} of pages){
+    const button = document.createElement('button')
+    button.className = 'leaf'
+    button.onclick = ()=>readVertical(number)
+    const image = new Image()
+    image.src = src
+    image.alt = label+' '+number+'쪽'
+    const caption = document.createElement('span')
+    caption.textContent = number+'쪽 · 크게 보기'
+    button.append(image,caption)
+    sheet.append(button)
   }
-  async function turn(direction){
-    const target = current+direction
-    if(busy || !spreads[target]) return
-    busy = true
-    stage.inert = true
-    const from = spreads[current], to = spreads[target]
-    try {
-      if(!stage.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      await Promise.race([
-        Promise.allSettled([...to.querySelectorAll('img')].map(img=>img.decode())),
-        new Promise(resolve=>setTimeout(resolve,450))
-      ])
-      if(!stage.isConnected) return
-      const easing = 'cubic-bezier(.35,.05,.2,1)'
-      if(current===0 || target===0){
-        stage.append(to)
-        await to.animate([
-          {opacity:0,transform:'translateX('+direction*3+'%)'},
-          {opacity:1,transform:'translateX(0)'}
-        ],{duration:330,easing}).finished
-      } else {
-        const side = direction>0 ? 1 : 0
-        const flap = document.createElement('div')
-        flap.className = direction>0 ? 'flap' : 'flap reverse'
-        flap.append(from.children[side].cloneNode(true),to.children[1-side].cloneNode(true))
-        stage.prepend(to)
-        from.children[side].style.visibility = 'hidden'
-        stage.append(flap)
-        await flap.animate([
-          {transform:'rotateY(0deg)'},
-          {transform:'rotateY('+(-180*direction)+'deg)'}
-        ],{duration:520,easing,fill:'forwards'}).finished
-      }
-    } catch(error){
-      if(error.name!=='AbortError') console.warn(error)
-    } finally {
-      for(const leaf of from.children) leaf.style.visibility = ''
-      current = target
-      draw()
-      stage.inert = false
-      busy = false
-    }
-  }
-  prev.onclick = ()=>turn(-1)
-  next.onclick = ()=>turn(1)
-  let start
-  stage.ontouchstart = event=>{start=event.touches.length===1 ? event.touches[0] : null}
-  stage.ontouchcancel = ()=>{start=null}
-  stage.addEventListener('touchend',event=>{
-    if(!start) return
-    const end = event.changedTouches[0]
-    const dx=end.clientX-start.clientX, dy=end.clientY-start.clientY
-    start=null
-    if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.3){
-      if(event.cancelable) event.preventDefault()
-      turn(dx<0 ? 1 : -1)
-    }
-  },{passive:false})
-  draw()
-}
-document.onkeydown = event=>{
-  if(!d.open || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return
-  if(event.key==='ArrowRight') $('#next')?.click()
-  if(event.key==='ArrowLeft') $('#prev')?.click()
 }
 function scene3d(){
 const B=BABYLON;if(!B.Engine.isSupported())return
