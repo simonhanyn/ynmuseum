@@ -75,6 +75,31 @@ dialog.reading{position:fixed;inset:0;margin:0;padding:0;width:100%;max-width:no
 .paper-stack figcaption{padding:9px 4px;font-size:13px;background:#14294a;color:#fff}
 #content .paper-stack img{display:block;width:100%;height:auto;background:white}
 #content button.leaf{margin:0;border-radius:0;min-width:0}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  dialog:has(.spread) {
+    max-width: 98vw;
+    max-height: 98svh;
+    padding: 0 14px 14px;
+  }
+  dialog:has(.spread) #content .back {
+    height: 44px;
+    margin: 0 auto;
+  }
+  .spread {
+    width: min(calc(98vw - 32px), calc((98svh - 62px) * 1.32));
+    aspect-ratio: 1.32;
+  }
+  #content .sheet button.leaf {
+    padding: 4px;
+    gap: 0;
+  }
+  #content .sheet .leaf img {
+    height: calc(100% - 26px);
+  }
+  #content .sheet .leaf span {
+    line-height: 26px;
+  }
+}
 </style>
 <main><div id="hall"></div><canvas id="world"></canvas>
 <header><div class="brand"><img src="anniversary.png" alt="토론토영락교회 50주년 1977–2027"></div><nav><button id="list"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>자료 목록</button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
