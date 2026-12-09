@@ -5,21 +5,23 @@ on('close',()=>d.close());d.onclose=()=>c.replaceChildren();d.onclick=a=>{if(a.t
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
 on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 매뉴얼, 필사 예시, 포스터를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
-const docs=[['manual','성경필사 요령 매뉴얼'],['example','창세기 필사 예시'],['poster','2027 성경필사 포스터']]
-function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');for(const [file,label] of docs){const button=document.createElement('button');button.innerHTML='<img alt="" src="'+file+'.jpg"><span>'+label+'</span>';button.onclick=()=>openDoc(file+'.pdf');$('.docs').append(button)}}
+const docs=[['manual','성경필사 요령 매뉴얼'],['example','창세기 필사 예시'],['poster','2027 성경필사 포스터'],['psalms','시편 131–132편 성경필사 작성 예시']]
+function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');for(const [file,label] of docs){const button=document.createElement('button');button.innerHTML='<img alt="" src="'+(file==='psalms'?'leaf-psalms-1':file)+'.jpg"><span>'+label+'</span>';button.onclick=()=>openDoc(file+'.pdf');$('.docs').append(button)}}
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
-const leaves=[['manual',1,docs[0][1]],['manual',2,docs[0][1]],['example',1,docs[1][1]],['poster',1,docs[2][1]]]
+const leaves=[['manual',1,docs[0][1]],['manual',2,docs[0][1]],['example',1,docs[1][1]],['poster',1,docs[2][1]],['psalms',1,docs[3][1]],['psalms',2,docs[3][1]]]
 function openDoc(file='manual.pdf'){
-let n=file==='manual.pdf'?0:2,busy=false
+const startPage=leaves.findIndex(([name])=>name+'.pdf'===file)
+const lastSpread=leaves.length-2
+let n=Math.max(0,startPage-startPage%2),busy=false
 show('<button class="back">← 자료 목록</button><div class="spread"></div><div class="controls"><button id="prev">← 이전</button><span id="count"></span><button id="next">다음 →</button></div>')
 $('.back').onclick=library
 let s=$('.spread'),prev=$('#prev'),next=$('#next')
 function leaf(i){let [f,p,label]=leaves[i];return '<a class="leaf" href="'+f+'.pdf#page='+p+'" target="_blank" rel="noopener"><img src="leaf-'+f+'-'+p+'.jpg" alt="'+label+' '+p+'쪽"><span>'+label+' ↗</span></a>'}
-function draw(){s.innerHTML=leaf(n)+leaf(n+1);prev.disabled=n===0;next.disabled=n===2;$('#count').textContent=(n+1)+'–'+(n+2)+' / 4'}
+function draw(){s.innerHTML=leaf(n)+leaf(n+1);prev.disabled=n===0;next.disabled=n===lastSpread;$('#count').textContent=(n+1)+'–'+(n+2)+' / '+leaves.length}
 async function turn(dir){
-if(busy||n+dir<0||n+dir>2)return
+if(busy||n+dir<0||n+dir>lastSpread)return
 busy=true
 let old=s.children[dir>0?1:0].cloneNode(true);n+=dir;draw()
 let flap=document.createElement('div');flap.className='flap '+(dir>0?'forward':'reverse')
