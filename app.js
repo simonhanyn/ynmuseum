@@ -5,35 +5,108 @@ on('close',()=>d.close());d.onclose=()=>c.replaceChildren();d.onclick=a=>{if(a.t
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
 on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 매뉴얼, 필사 예시, 포스터를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
-const docs=[['manual','성경필사 요령 매뉴얼'],['poster','2027 성경필사 포스터'],['psalms','시편 131–132편 성경필사 작성 예시']]
-function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');for(const [file,label] of docs){const button=document.createElement('button');button.innerHTML='<img alt="" src="'+(file==='psalms'?'leaf-psalms-1':file)+'.jpg"><span>'+label+'</span>';button.onclick=()=>openDoc(file+'.pdf');$('.docs').append(button)}}
+const docs=[['poster','2027 성경필사 포스터'],['manual','성경필사 요령 매뉴얼'],['psalms','시편 131–132편 성경필사 작성 예시']]
+function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');for(const [file,label] of docs){const button=document.createElement('button');button.innerHTML='<img alt="" src="'+(file==='psalms'?'leaf-psalms-1':file)+'.jpg"><span>'+label+'</span>';button.onclick=()=>openDoc(file);$('.docs').append(button)}}
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
-const leaves=[['manual',1,docs[0][1]],['manual',2,docs[0][1]],['poster',1,docs[1][1]],null,['psalms',1,docs[2][1]],['psalms',2,docs[2][1]]]
-function openDoc(file='manual.pdf'){
-const startPage=leaves.findIndex(leaf=>leaf?.[0]+'.pdf'===file)
-const lastSpread=leaves.length-2
-let n=Math.max(0,startPage-startPage%2),busy=false
-show('<button class="back">← 자료 목록</button><div class="spread"></div><div class="controls"><button id="prev">← 이전</button><span id="count"></span><button id="next">다음 →</button></div>')
-$('.back').onclick=library
-let s=$('.spread'),prev=$('#prev'),next=$('#next')
-function leaf(i){if(!leaves[i])return '<div class="leaf" aria-hidden="true"></div>';let [f,p,label]=leaves[i];return '<a class="leaf" href="'+f+'.pdf#page='+p+'" target="_blank" rel="noopener"><img src="leaf-'+f+'-'+p+'.jpg" alt="'+label+' '+p+'쪽"><span>'+label+' ↗</span></a>'}
-function draw(){s.innerHTML=leaf(n)+leaf(n+1);prev.disabled=n===0;next.disabled=n===lastSpread;const page=leaves.slice(0,n).filter(Boolean).length+1;$('#count').textContent=(leaves[n+1]?page+'–'+(page+1):page)+' / '+leaves.filter(Boolean).length}
-async function turn(dir){
-if(busy||n+dir<0||n+dir>lastSpread)return
-busy=true
-let old=s.children[dir>0?1:0].cloneNode(true);n+=dir;draw()
-let flap=document.createElement('div');flap.className='flap '+(dir>0?'forward':'reverse')
-flap.append(old,s.children[dir>0?0:1].cloneNode(true));s.append(flap)
-await flap.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+(-dir*90)+'deg)'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:680,easing:'ease-in-out',fill:'forwards'}).finished
-flap.remove();busy=false
+function openDoc(file='poster'){
+  const spreads = docs.map(([name,label])=>{
+    const sheet = document.createElement('div')
+    sheet.className = 'sheet'
+    const pages = name === 'poster' ? [1] : [1,2]
+    for(const page of pages){
+      const link = document.createElement('a')
+      link.className = 'leaf'
+      link.href = name+'.pdf#page='+page
+      link.target = '_blank'
+      link.rel = 'noopener'
+      const image = new Image()
+      image.alt = label+' '+page+'쪽'
+      image.src = 'leaf-'+name+'-'+page+'.jpg'
+      const caption = document.createElement('span')
+      caption.textContent = label+' ↗'
+      link.append(image,caption)
+      sheet.append(link)
+    }
+    return sheet
+  })
+  show('<button class="back">← 자료 목록</button><div class="spread"></div><div class="controls"><button id="prev">← 이전</button><span id="count" aria-live="polite"></span><button id="next">다음 →</button></div>')
+  $('.back').onclick = library
+  const stage = $('.spread'), prev = $('#prev'), next = $('#next'), count = $('#count')
+  let current = Math.max(0,docs.findIndex(([name])=>name===file))
+  let busy = false
+  function draw(){
+    stage.replaceChildren(spreads[current])
+    prev.disabled = current === 0
+    next.disabled = current === spreads.length-1
+    count.textContent = ['1','2–3','4–5'][current]+' / 5'
+  }
+  async function turn(direction){
+    const target = current+direction
+    if(busy || !spreads[target]) return
+    busy = true
+    stage.inert = true
+    const from = spreads[current], to = spreads[target]
+    try {
+      if(!stage.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      await Promise.race([
+        Promise.allSettled([...to.querySelectorAll('img')].map(img=>img.decode())),
+        new Promise(resolve=>setTimeout(resolve,450))
+      ])
+      if(!stage.isConnected) return
+      const easing = 'cubic-bezier(.35,.05,.2,1)'
+      if(current===0 || target===0){
+        stage.append(to)
+        await to.animate([
+          {opacity:0,transform:'translateX('+direction*3+'%)'},
+          {opacity:1,transform:'translateX(0)'}
+        ],{duration:330,easing}).finished
+      } else {
+        const side = direction>0 ? 1 : 0
+        const flap = document.createElement('div')
+        flap.className = direction>0 ? 'flap' : 'flap reverse'
+        flap.append(from.children[side].cloneNode(true),to.children[1-side].cloneNode(true))
+        stage.prepend(to)
+        from.children[side].style.visibility = 'hidden'
+        stage.append(flap)
+        await flap.animate([
+          {transform:'rotateY(0deg)'},
+          {transform:'rotateY('+(-180*direction)+'deg)'}
+        ],{duration:520,easing,fill:'forwards'}).finished
+      }
+    } catch(error){
+      if(error.name!=='AbortError') console.warn(error)
+    } finally {
+      for(const leaf of from.children) leaf.style.visibility = ''
+      current = target
+      draw()
+      stage.inert = false
+      busy = false
+    }
+  }
+  prev.onclick = ()=>turn(-1)
+  next.onclick = ()=>turn(1)
+  let start
+  stage.ontouchstart = event=>{start=event.touches.length===1 ? event.touches[0] : null}
+  stage.ontouchcancel = ()=>{start=null}
+  stage.addEventListener('touchend',event=>{
+    if(!start) return
+    const end = event.changedTouches[0]
+    const dx=end.clientX-start.clientX, dy=end.clientY-start.clientY
+    start=null
+    if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.3){
+      if(event.cancelable) event.preventDefault()
+      turn(dx<0 ? 1 : -1)
+    }
+  },{passive:false})
+  draw()
 }
-prev.onclick=()=>turn(-2);next.onclick=()=>turn(2);draw()
-let start;s.ontouchstart=x=>{start=x.touches[0].clientX};s.ontouchend=x=>{let dx=x.changedTouches[0].clientX-start;if(Math.abs(dx)>45){x.preventDefault();turn(dx<0?2:-2)}}
-for(let [f,p] of leaves.filter(Boolean))new Image().src='leaf-'+f+'-'+p+'.jpg'
+document.onkeydown = event=>{
+  if(!d.open || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return
+  if(event.key==='ArrowRight') $('#next')?.click()
+  if(event.key==='ArrowLeft') $('#prev')?.click()
 }
-document.onkeydown=x=>{if(x.key==='ArrowRight')$('#next')?.click();if(x.key==='ArrowLeft')$('#prev')?.click()}
 function scene3d(){
 const B=BABYLON;if(!B.Engine.isSupported())return
 let engine=new B.Engine($('#world'),true,{alpha:true}),s=new B.Scene(engine),cam=new B.FreeCamera('eye',new B.Vector3(0,0,-1000),s)
