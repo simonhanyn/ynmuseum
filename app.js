@@ -8,7 +8,7 @@ on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 매뉴얼, 필사 예
 const docs=[['poster','2027 성경필사 포스터'],['manual','성경필사 요령 매뉴얼'],['psalms','시편 131–132편 성경필사 작성 예시']]
 function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');for(const [file,label] of docs){const button=document.createElement('button');button.innerHTML='<img alt="" src="'+(file==='psalms'?'leaf-psalms-1':file)+'.jpg"><span>'+label+'</span>';button.onclick=()=>openDoc(file);$('.docs').append(button)}}
 on('list',library);on('read',()=>openDoc())
-on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
+on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
 function openDoc(file='poster'){
   const spreads = docs.map(([name,label])=>{
