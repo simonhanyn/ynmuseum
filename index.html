@@ -63,6 +63,17 @@ dialog:has(.spread) #close{position:absolute;right:16px;top:8px}
 .sheet .leaf:only-child:after{display:none}
 .flap{z-index:2;will-change:transform}
 #content .flap .leaf{-webkit-backface-visibility:hidden}
+dialog.reading{position:fixed;inset:0;margin:0;padding:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0;overflow:hidden}
+.reading #content,.vertical-reader{height:100%}
+.vertical-reader{display:flex;flex-direction:column}
+.vertical-reader header{position:static;display:flex;align-items:center;justify-content:center;padding-top:env(safe-area-inset-top);height:calc(52px + env(safe-area-inset-top));flex:none;color:#ffe2a1}
+#content .vertical-reader .catalog,.reading #close{position:absolute;top:env(safe-area-inset-top);height:52px;margin:0;padding:0 16px;z-index:2}
+#content .vertical-reader .catalog{left:0;font-size:14px}
+.reading #close{right:0}
+.paper-stack{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;padding-bottom:env(safe-area-inset-bottom)}
+.paper-stack figure{margin:0 auto 12px;max-width:1100px}
+.paper-stack figcaption{padding:9px 4px;font-size:13px;background:#14294a;color:#fff}
+#content .paper-stack img{display:block;width:100%;height:auto;background:white}
 </style>
 <main><div id="hall"></div><canvas id="world"></canvas>
 <header><div class="brand"><img src="anniversary.png" alt="토론토영락교회 50주년 1977–2027"></div><nav><button id="list"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>자료 목록</button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
@@ -71,4 +82,4 @@ dialog:has(.spread) #close{position:absolute;right:16px;top:8px}
 <button id="watch"><span class="screen"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></span></span><span class="tag">성경 필사 동영상</span></button>
 <footer><button id="info"><span class="num">01</span><span class="line"></span>전시 안내</button><button id="qr"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
 <dialog><button id="close" aria-label="닫기">×</button><div id="content"></div></dialog>
-<script src="exhibits.js"></script><script src="app.js?v=render-qr-1"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>
+<script src="exhibits.js"></script><script src="app.js?v=vertical-reader-1"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>

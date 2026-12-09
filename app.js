@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),on=(id,f)=>$('#'+id).onclick=f,e=exhibits[+location.hash.slice(1)]||exhibits[0],d=$('dialog'),c=$('#content')
 $('#title').textContent=e.title;$('#fallback').src=e.book;$('#hall').style.backgroundImage='url('+e.room+')';$('.screen').style.backgroundImage='url('+e.poster+')';$('.num').textContent=String(exhibits.indexOf(e)+1).padStart(2,'0')
-function show(html){c.innerHTML=html;d.showModal()}
-on('close',()=>d.close());d.onclose=()=>c.replaceChildren();d.onclick=a=>{if(a.target===d)d.close()}
+function show(html){d.classList.remove('reading');c.innerHTML=html;if(!d.open)d.showModal()}
+on('close',()=>d.close());d.onclose=()=>{if(!d.open){d.classList.remove('reading');c.replaceChildren()}};d.onclick=a=>{if(a.target===d)d.close()}
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
 on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 매뉴얼, 필사 예시, 포스터를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
@@ -10,7 +10,45 @@ function library(){show('<h2>성경필사 자료</h2><div class="docs"></div>');
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
+const kakao = /KAKAOTALK/i.test(navigator.userAgent)
+function readVertical(file='poster', page=1){
+  const pages = docs.flatMap(([name,label]) =>
+    (name==='poster' ? [1] : [1,2]).map(number=>({name,label,number})))
+  const start = pages.findIndex(item=>item.name===file && item.number===page)
+  show('<section class="vertical-reader"><header><button class="catalog">자료 목록</button><span>성경필사</span></header><div class="paper-stack"></div></section>')
+  d.classList.add('reading')
+  $('.catalog').onclick = library
+  const stack = $('.paper-stack')
+  pages.forEach(({name,label,number},index)=>{
+    const sheet = document.createElement('figure')
+    const image = new Image()
+    image.alt = label+' '+number+'쪽'
+    image.src = 'leaf-'+name+'-'+number+'.jpg'
+    const caption = document.createElement('figcaption')
+    caption.textContent = label+' · '+(index+1)+' / '+pages.length
+    sheet.append(caption,image)
+    stack.append(sheet)
+  })
+  const target = stack.children[Math.max(start,0)]
+  const align = ()=>{stack.scrollTop = target.offsetTop}
+  align()
+  if(start>0){
+    const cancel = ()=>{active=false}
+    let active=true
+    for(const type of ['touchstart','pointerdown','wheel','keydown']){
+      stack.addEventListener(type,cancel,{once:true})
+    }
+    for(const image of stack.querySelectorAll('img')){
+      image.addEventListener('load',()=>{if(active && stack.isConnected) align()},{once:true})
+    }
+  }
+}
+if(kakao || new URLSearchParams(location.search).get('view')==='read') readVertical()
 function openDoc(file='poster'){
+  if(kakao || matchMedia('(max-width: 800px), (pointer: coarse) and (orientation: portrait)').matches){
+    readVertical(file)
+    return
+  }
   const spreads = docs.map(([name,label])=>{
     const sheet = document.createElement('div')
     sheet.className = 'sheet'
@@ -18,14 +56,16 @@ function openDoc(file='poster'){
     for(const page of pages){
       const link = document.createElement('a')
       link.className = 'leaf'
-      link.href = name+'.pdf#page='+page
-      link.target = '_blank'
-      link.rel = 'noopener'
+      link.href = '?view=read'
+      link.onclick = event=>{
+        event.preventDefault()
+        readVertical(name,page)
+      }
       const image = new Image()
       image.alt = label+' '+page+'쪽'
       image.src = 'leaf-'+name+'-'+page+'.jpg'
       const caption = document.createElement('span')
-      caption.textContent = label+' ↗'
+      caption.textContent = label+' · 크게 보기'
       link.append(image,caption)
       sheet.append(link)
     }
