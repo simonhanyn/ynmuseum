@@ -14,11 +14,18 @@ function library(){
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
-function readVertical(page){
+const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
+function readVertical(page, direct = false){
   const start = page-1
   show('<section class="vertical-reader"><header><button class="catalog">← 책으로</button><span>성경필사</span></header><div class="paper-stack"></div></section>')
   d.classList.add('reading')
-  $('.catalog').onclick = openDoc
+  const back = $('.catalog')
+  if(direct){
+    back.textContent = '← 메인으로'
+    back.onclick = ()=>d.close()
+  } else {
+    back.onclick = openDoc
+  }
   const stack = $('.paper-stack')
   pages.forEach(({src,number},index)=>{
     const sheet = document.createElement('figure')
@@ -45,6 +52,7 @@ function readVertical(page){
   }
 }
 function openDoc(){
+  if(mobileReader.matches) return readVertical(1, true)
   show('<button class="back">← 자료 목록</button><div class="spread"><div class="sheet"></div></div>')
   $('.back').onclick = library
   const sheet = $('.sheet')
@@ -70,7 +78,14 @@ for(let k=0;k<verts.length;k+=3)verts[k+1]=.003*Math.sin(Math.abs(verts[k])*6.28
 mesh.updateVerticesData('position',verts);mesh.rotation.x=-Math.PI/2
 let m=mesh.material=new B.StandardMaterial('vellum',s);m.disableLighting=true;m.emissiveColor=B.Color3.White();m.backFaceCulling=false
 let tex=m.diffuseTexture=new B.Texture(e.book,s,false,true,3,()=>{$('#fallback').style.opacity='0'});tex.hasAlpha=true;m.useAlphaFromDiffuseTexture=true
-let base=0,x=0;function resize(){engine.resize();let w=innerWidth,h=$('main').clientHeight;cam.orthoLeft=-w/2;cam.orthoRight=w/2;cam.orthoTop=h/2;cam.orthoBottom=-h/2;let r=$('#read').getBoundingClientRect();mesh.scaling.set(r.width,r.width,r.height);base=h/2-$("#read").offsetTop}
+let base=0,x=0
+function resize(){
+  const w = innerWidth, h = $('main').clientHeight
+  const density = Math.max(1.25, window.devicePixelRatio || 1)
+  const scale = Math.max(1, Math.min(density, 2, Math.sqrt(6000000 / (w*h))))
+  engine.setHardwareScalingLevel(1 / scale)
+  engine.resize()
+  cam.orthoLeft=-w/2;cam.orthoRight=w/2;cam.orthoTop=h/2;cam.orthoBottom=-h/2;let r=$('#read').getBoundingClientRect();mesh.scaling.set(r.width,r.width,r.height);base=h/2-$("#read").offsetTop}
 resize();addEventListener('resize',resize);addEventListener('pointermove',a=>{x=a.clientX/innerWidth-.5;$('#hall').style.translate=-x*12+'px 0'})
 engine.runRenderLoop(()=>{let t=performance.now()/1000;mesh.position.y=base+6*Math.sin(t*1.4);mesh.rotation.y=.055*x;mesh.rotation.x=-Math.PI/2;$('#read').style.animation='none';$('#read').style.translate='0 '+(-6*Math.sin(t*1.4))+'px';s.render()})
 }
