@@ -23,25 +23,58 @@ function library(){
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 const song = $('#song')
-const backgroundVolume = 0.2
-song.volume = backgroundVolume
-let audioContext
+const toggleMusic = $('#toggleMusic')
+const volume = $('#volume')
+let audioContext, gain
 let watching = false
+let pausedByUser = false
+function updateMusicButton(){
+  const playing = !song.paused && (!audioContext || audioContext.state==='running')
+  const action = playing ? '음악 일시정지' : '음악 재생'
+  toggleMusic.setAttribute('aria-label', action)
+  toggleMusic.title = action
+  toggleMusic.classList.toggle('playing', playing)
+}
+function changeVolume(){
+  const level = Number(volume.value)/100
+  if(gain) gain.gain.setTargetAtTime(level,audioContext.currentTime,0.015)
+  else song.volume = level
+  volume.setAttribute('aria-valuetext',volume.value+'%')
+}
+volume.oninput = ()=>{
+  changeVolume()
+  if(!pausedByUser) playBackground(true)
+}
+changeVolume()
+toggleMusic.onclick = ()=>{
+  if(toggleMusic.classList.contains('playing')){
+    pausedByUser = true
+    song.pause()
+  } else {
+    pausedByUser = false
+    playBackground(true)
+  }
+  updateMusicButton()
+}
+song.onplaying = song.onpause = updateMusicButton
+updateMusicButton()
 async function playBackground(gesture = false){
-  if(watching || (!song.paused && (!audioContext || audioContext.state==='running'))) return
+  if(pausedByUser || watching || (!song.paused && (!audioContext || audioContext.state==='running'))) return
   try {
-    if(Math.abs(song.volume-backgroundVolume)>.01 && !audioContext){
+    if(Math.abs(song.volume-Number(volume.value)/100)>.01 && !audioContext){
       if(!gesture) return
       const AudioEngine = window.AudioContext || window.webkitAudioContext
       if(AudioEngine){
         audioContext = new AudioEngine()
-        const gain = audioContext.createGain()
-        gain.gain.value = backgroundVolume
+        audioContext.onstatechange = updateMusicButton
+        gain = audioContext.createGain()
+        gain.gain.value = Number(volume.value)/100
         audioContext.createMediaElementSource(song).connect(gain).connect(audioContext.destination)
       }
     }
     const ready = audioContext?.state==='suspended' ? audioContext.resume() : undefined
     await Promise.all([song.play(),ready])
+    updateMusicButton()
   } catch(error){
     if(!['NotAllowedError','AbortError'].includes(error.name)) console.warn(error)
   }
@@ -58,7 +91,7 @@ d.addEventListener('close',()=>{
   }
 })
 function unlockBackground(event){
-  if(event.target.closest?.('#watch, video') || event.repeat) return
+  if(event.target.closest?.('#watch, video, .music-controls') || event.repeat) return
   playBackground(true)
 }
 for(const type of ['pointerdown','touchend','pointerup','click','keydown']){

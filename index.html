@@ -154,12 +154,23 @@ main:after{filter:grayscale(.58) sepia(.09) brightness(1.1);opacity:.34}
   100%{transform:translate(8px,-12vh);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){#hall::after,#dust i{animation:none}}
+.music-controls{display:flex;align-items:center;gap:8px;padding:0 16px 0 4px;border-radius:28px;background:linear-gradient(#482e1bee,#241408f5);color:#fff1d4;border:1px solid #d9b379;box-shadow:0 3px 12px #1d0d0670}
+#toggleMusic{width:42px;height:42px;border-radius:50%}
+#toggleMusic svg{fill:currentColor;stroke:none}
+#toggleMusic .pause-icon,#toggleMusic.playing .resume-icon{display:none}
+#toggleMusic.playing .pause-icon{display:block}
+.music-controls>svg{width:18px}
+#volume{width:clamp(72px,18vw,120px);height:34px;margin:0;cursor:pointer;accent-color:#efc78b}
 </style>
 <main><div id="hall"></div><div id="dust" aria-hidden="true"></div><canvas id="world"></canvas>
 <header><div class="brand"><img src="anniversary.png" alt="토론토영락교회 50주년 1977–2027"></div><nav><button id="list"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>자료 목록</button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
 <div class="intro"><h1 id="title"></h1></div>
 <button id="read"><img id="fallback" alt=""><span class="tag"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>성경필사 책 펼치기</span></button>
 <button id="watch"><span class="screen"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></span></span><span class="tag">성경 필사 동영상</span></button>
-<footer><button id="info" aria-label="전시 안내"><span class="num">01</span><span class="line"></span>전시 안내</button><audio id="song" hidden loop preload="auto" src="true-church.mp3"></audio><button id="qr" aria-label="모바일로 보기"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
+<footer><button id="info" aria-label="전시 안내"><span class="num">01</span><span class="line"></span>전시 안내</button><audio id="song" hidden loop preload="auto" src="true-church.mp3"></audio><div class="music-controls" role="group" aria-label="배경음악 참된교회">
+<button id="toggleMusic" aria-label="음악 재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="resume-icon" d="M6 4L20 12 6 20Z"/><path class="pause-icon" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+<input id="volume" type="range" min="0" max="100" value="20" aria-label="음악 볼륨">
+</div><button id="qr" aria-label="모바일로 보기"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
 <dialog><button id="close" aria-label="닫기">×</button><div id="content"></div></dialog>
-<script src="exhibits.js"></script><script src="app.js?v=ambient-1"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>
+<script src="exhibits.js"></script><script src="app.js?v=pause-volume-1"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>
