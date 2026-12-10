@@ -49,7 +49,7 @@ function updateMusicButton(){
   toggleMusic.title = action
   toggleMusic.classList.toggle('playing', playing)
 }
-const maxMusicLevel = mobileReader.matches ? 0.2 : 1
+const maxMusicLevel = mobileReader.matches ? 0.1 : 1
 function musicLevel(){
   return maxMusicLevel * Number(volume.value) / 100
 }
