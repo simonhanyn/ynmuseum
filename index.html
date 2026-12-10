@@ -114,27 +114,27 @@ dialog.reading{position:fixed;inset:0;margin:0;padding:0;width:100%;max-width:no
 dialog:has(.spread) #content .bookbar button{margin:0;height:44px;color:#ffe0a4}
 #content .sheet .leaf:only-child img{mix-blend-mode:normal}
 #content .paper-stack img{height:auto}
-.tag,#watch .tag,.music{background:linear-gradient(#482e1bee,#241408f5);color:#fff1d4;border:1px solid #d9b379;box-shadow:0 3px 12px #1d0d0670}
+.tag,#watch .tag{background:linear-gradient(#482e1bee,#241408f5);color:#fff1d4;border:1px solid #d9b379;box-shadow:0 3px 12px #1d0d0670}
 #watch .screen{animation:none;background-image:linear-gradient(#44210826,#2b13064d),url(folio.png),url(hall.jpg)!important;background-size:cover,80% auto,cover}
 #watch{animation:float 4.8s ease-in-out infinite}
 .play{background:#39210cbd;color:#ffdf9d;border-color:#ffe6b7}
 body,dialog,.paper-stack figcaption{background:#291b12}
 h1,nav button,footer>button{text-shadow:0 2px 6px #251305}
-.music{display:flex;align-items:center;gap:4px;border-radius:28px;padding:3px 14px;font-size:14px;white-space:nowrap}
-.music button{width:36px;height:36px;border-radius:50%}
-.music button svg{fill:currentColor;stroke:none;width:19px}
-.music button:disabled{opacity:.42}
-.music .speaker{width:17px;margin:0 4px}
-#volume{width:clamp(64px,8vw,130px);accent-color:#edc483;cursor:pointer;margin:0}
+
+
+
+
+
+
 @media(max-width:760px){
  footer{gap:4px;bottom:max(1.4svh,env(safe-area-inset-bottom));left:2%;right:2%}
  footer>button{font-size:0;gap:0;width:36px;height:40px}
  footer .line,footer .num{display:none}
  #info:before{content:'ⓘ';font-size:23px}
- .music{font-size:12px;gap:0;padding:2px 9px}
- .music button{width:33px}
- .music .speaker{display:none}
- #volume{width:clamp(46px,16vw,90px)}
+
+
+
+
 }
 @media(max-aspect-ratio:6/5) and (max-height:730px){#watch{top:72%}}
 @media(prefers-reduced-motion:reduce){#watch{animation:none}}
@@ -160,13 +160,6 @@ main:after{filter:grayscale(.58) sepia(.09) brightness(1.1);opacity:.34}
 <div class="intro"><h1 id="title"></h1></div>
 <button id="read"><img id="fallback" alt=""><span class="tag"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>성경필사 책 펼치기</span></button>
 <button id="watch"><span class="screen"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></span></span><span class="tag">성경 필사 동영상</span></button>
-<footer><button id="info" aria-label="전시 안내"><span class="num">01</span><span class="line"></span>전시 안내</button><div class="music" role="group" aria-label="배경 음악">
-<audio id="song" loop preload="auto" src="true-church.mp3"></audio>
-<span id="track" aria-live="polite">참된교회</span>
-<button id="musicPlay" aria-label="음악 재생" title="재생"><svg viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z"/></svg></button>
-<button id="musicStop" aria-label="음악 정지" title="정지"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
-<svg class="speaker" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
-<input type="range" id="volume" aria-label="음악 볼륨" min="0" max="100" value="20">
-</div><button id="qr" aria-label="모바일로 보기"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
+<footer><button id="info" aria-label="전시 안내"><span class="num">01</span><span class="line"></span>전시 안내</button><audio id="song" hidden loop preload="auto" src="true-church.mp3"></audio><button id="qr" aria-label="모바일로 보기"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
 <dialog><button id="close" aria-label="닫기">×</button><div id="content"></div></dialog>
-<script src="exhibits.js"></script><script src="app.js?v=sunlight-2"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>
+<script src="exhibits.js"></script><script src="app.js?v=ambient-1"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>

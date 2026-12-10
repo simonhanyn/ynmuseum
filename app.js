@@ -23,91 +23,48 @@ function library(){
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 const song = $('#song')
-const volume = $('#volume')
-const playMusic = $('#musicPlay')
-const stopMusic = $('#musicStop')
-let context, gain
-function setVolume(){
-  const value = Number(volume.value)/100
-  if(gain) gain.gain.setTargetAtTime(value,context.currentTime,0.015)
-  else song.volume = value
-  volume.setAttribute('aria-valuetext',volume.value+'%')
-}
-volume.oninput = setVolume
-setVolume()
-stopMusic.disabled = true
-let autoPending = true
-let resumeSong = false
-let attempt = 0
-function updatePlayer(){
-  const audible = !song.paused && (!context || context.state === 'running')
-  playMusic.disabled = audible
-  stopMusic.disabled = !audible && !autoPending
-  if(audible){
-    autoPending = false
-    $('#track').textContent = '참된교회'
-  }
-}
-async function startMusic(gesture = false){
-  const id = ++attempt
+const backgroundVolume = 0.2
+song.volume = backgroundVolume
+let audioContext
+let watching = false
+async function playBackground(gesture = false){
+  if(watching || (!song.paused && (!audioContext || audioContext.state==='running'))) return
   try {
-    const AudioEngine = window.AudioContext || window.webkitAudioContext
-    if(!context && AudioEngine && Math.abs(song.volume-volume.value/100)>.01){
-      context = new AudioEngine()
-      gain = context.createGain()
-      gain.gain.value = Number(volume.value)/100
-      context.createMediaElementSource(song).connect(gain).connect(context.destination)
-      context.onstatechange = updatePlayer
+    if(Math.abs(song.volume-backgroundVolume)>.01 && !audioContext){
+      if(!gesture) return
+      const AudioEngine = window.AudioContext || window.webkitAudioContext
+      if(AudioEngine){
+        audioContext = new AudioEngine()
+        const gain = audioContext.createGain()
+        gain.gain.value = backgroundVolume
+        audioContext.createMediaElementSource(song).connect(gain).connect(audioContext.destination)
+      }
     }
-    if(context && context.state !== 'running' && !gesture){
-      $('#track').textContent = '터치해 재생'
-      return
-    }
-    const ready = context && context.state !== 'running' ? context.resume() : undefined
+    const ready = audioContext?.state==='suspended' ? audioContext.resume() : undefined
     await Promise.all([song.play(),ready])
-    if(id===attempt) updatePlayer()
   } catch(error){
-    if(id!==attempt || error.name==='AbortError') return
-    $('#track').textContent = error.name==='NotAllowedError' ? '눌러서 재생' : '재생 오류'
-    updatePlayer()
+    if(!['NotAllowedError','AbortError'].includes(error.name)) console.warn(error)
   }
 }
-playMusic.onclick = ()=>startMusic(true)
-stopMusic.onclick = ()=>{
-  attempt++
-  autoPending = false
-  resumeSong = false
-  song.pause()
-  song.currentTime = 0
-  $('#track').textContent = '참된교회'
-  updatePlayer()
-}
-song.onplaying = updatePlayer
-song.onpause = updatePlayer
-d.addEventListener('close',()=>{
-  if(resumeSong && !d.open){
-    resumeSong = false
-    autoPending = true
-    startMusic(true)
-  }
-})
 on('watch',()=>{
-  resumeSong = autoPending || !song.paused
-  autoPending = false
-  attempt++
+  watching = true
   song.pause()
   show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>')
 })
-function unlockMusic(event){
-  if(!autoPending || event.target.closest?.('#watch, #musicPlay, #musicStop, video')) return
-  if(event.type==='keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey)) return
-  if(event.type==='pointerdown' && event.pointerType!=='mouse') return
-  startMusic(true)
+d.addEventListener('close',()=>{
+  if(watching && !d.open){
+    watching = false
+    playBackground(true)
+  }
+})
+function unlockBackground(event){
+  if(event.target.closest?.('#watch, video') || event.repeat) return
+  playBackground(true)
 }
 for(const type of ['pointerdown','touchend','pointerup','click','keydown']){
-  document.addEventListener(type,unlockMusic,{capture:true,passive:true})
+  document.addEventListener(type,unlockBackground,{capture:true,passive:true})
 }
-startMusic()
+playBackground()
 const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
 function readVertical(page, direct = false){
   const start = page-1
