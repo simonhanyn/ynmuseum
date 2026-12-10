@@ -62,7 +62,6 @@ async function playBackground(gesture = false){
   if(pausedByUser || watching || (!song.paused && (!audioContext || audioContext.state==='running'))) return
   try {
     if(Math.abs(song.volume-Number(volume.value)/100)>.01 && !audioContext){
-      if(!gesture) return
       const AudioEngine = window.AudioContext || window.webkitAudioContext
       if(AudioEngine){
         audioContext = new AudioEngine()
@@ -72,6 +71,7 @@ async function playBackground(gesture = false){
         audioContext.createMediaElementSource(song).connect(gain).connect(audioContext.destination)
       }
     }
+    if(!gesture && audioContext?.state==='suspended') return
     const ready = audioContext?.state==='suspended' ? audioContext.resume() : undefined
     await Promise.all([song.play(),ready])
     updateMusicButton()
@@ -79,7 +79,9 @@ async function playBackground(gesture = false){
     if(!['NotAllowedError','AbortError'].includes(error.name)) console.warn(error)
   }
 }
+let resumeAfterVideo = false
 on('watch',()=>{
+  resumeAfterVideo = !song.paused && !pausedByUser
   watching = true
   song.pause()
   show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>')
@@ -87,17 +89,62 @@ on('watch',()=>{
 d.addEventListener('close',()=>{
   if(watching && !d.open){
     watching = false
-    playBackground(true)
+    if(resumeAfterVideo) playBackground(true)
   }
 })
-function unlockBackground(event){
-  if(event.target.closest?.('#watch, video, .music-controls') || event.repeat) return
-  playBackground(true)
-}
-for(const type of ['pointerdown','touchend','pointerup','click','keydown']){
-  document.addEventListener(type,unlockBackground,{capture:true,passive:true})
-}
+song.autoplay = true
 playBackground()
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const tiltButton = $('#tilt')
+const root = document.querySelector('main')
+let origin, frame, x=0, y=0, goalX=0, goalY=0
+function moveScene(){
+  frame = 0
+  x += (goalX-x)*0.095
+  y += (goalY-y)*0.095
+  root.style.setProperty('--px', x.toFixed(3)+'px')
+  root.style.setProperty('--py', y.toFixed(3)+'px')
+  if(Math.abs(goalX-x)+Math.abs(goalY-y)>.025) frame=requestAnimationFrame(moveScene)
+}
+function aim(dx,dy){
+  const clamp = value=>Math.max(-1,Math.min(1,value))
+  goalX = motion.matches ? 0 : clamp(dx)*Math.min(8,innerWidth*.01)
+  goalY = motion.matches ? 0 : clamp(dy)*Math.min(5,innerHeight*.01)
+  if(!frame) frame=requestAnimationFrame(moveScene)
+}
+function centerScene(){
+  origin=null
+  aim(0,0)
+}
+window.addEventListener('pointermove',event=>{
+  if(event.pointerType==='mouse' && !d.open) aim(2*event.clientX/innerWidth-1,2*event.clientY/innerHeight-1)
+})
+document.documentElement.addEventListener('pointerleave',event=>{
+  if(event.pointerType==='mouse') centerScene()
+})
+window.addEventListener('blur',centerScene)
+window.addEventListener('orientationchange',centerScene)
+motion.addEventListener?.('change',centerScene)
+function tiltScene({beta,gamma}){
+  if(d.open || motion.matches || !Number.isFinite(beta) || !Number.isFinite(gamma)) return
+  if(!origin) origin={beta,gamma}
+  const angle=(screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180
+  const dx=(gamma-origin.gamma)/16, dy=(beta-origin.beta)/16
+  aim(dx*Math.cos(angle)+dy*Math.sin(angle),dy*Math.cos(angle)-dx*Math.sin(angle))
+}
+const orientationAPI = window.DeviceOrientationEvent
+if(orientationAPI && navigator.maxTouchPoints>0 && !motion.matches){
+  const enable = ()=>window.addEventListener('deviceorientation',tiltScene)
+  if(typeof orientationAPI.requestPermission==='function'){
+    tiltButton.hidden=false
+    tiltButton.onclick=async()=>{
+      try{
+        if(await orientationAPI.requestPermission()==='granted') enable()
+      }catch(error){console.warn(error)}
+      tiltButton.hidden=true
+    }
+  }else enable()
+}
 const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
 function readVertical(page, direct = false){
   const start = page-1
@@ -183,7 +230,7 @@ for(let k=0;k<verts.length;k+=3)verts[k+1]=.003*Math.sin(Math.abs(verts[k])*6.28
 mesh.updateVerticesData('position',verts);mesh.rotation.x=-Math.PI/2
 let m=mesh.material=new B.StandardMaterial('vellum',s);m.disableLighting=true;m.emissiveColor=B.Color3.White();m.backFaceCulling=false
 let tex=m.diffuseTexture=new B.Texture(e.book,s,false,true,3,()=>{$('#fallback').style.opacity='0'});tex.hasAlpha=true;m.useAlphaFromDiffuseTexture=true
-let base=0,x=0
+let base=0
 function resize(){
   const w = innerWidth, h = $('main').clientHeight
   const density = Math.max(1.25, window.devicePixelRatio || 1)
@@ -191,8 +238,8 @@ function resize(){
   engine.setHardwareScalingLevel(1 / scale)
   engine.resize()
   cam.orthoLeft=-w/2;cam.orthoRight=w/2;cam.orthoTop=h/2;cam.orthoBottom=-h/2;let r=$('#read').getBoundingClientRect();mesh.scaling.set(r.width,r.width,r.height);base=h/2-$("#read").offsetTop}
-resize();addEventListener('resize',resize);addEventListener('pointermove',a=>{x=a.clientX/innerWidth-.5;$('#hall').style.translate=-x*12+'px 0'})
-engine.runRenderLoop(()=>{let t=performance.now()/1000;mesh.position.y=base+6*Math.sin(t*1.4);mesh.rotation.y=.055*x;mesh.rotation.x=-Math.PI/2;$('#read').style.animation='none';$('#read').style.translate='0 '+(-6*Math.sin(t*1.4))+'px';s.render()})
+resize();addEventListener('resize',resize)
+engine.runRenderLoop(()=>{let t=performance.now()/1000;mesh.position.y=base+6*Math.sin(t*1.4);mesh.rotation.y=.003*x;mesh.rotation.x=-Math.PI/2;$('#read').style.animation='none';$('#read').style.translate='0 '+(-6*Math.sin(t*1.4))+'px';s.render()})
 }
 
 function lightDust(){
