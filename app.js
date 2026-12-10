@@ -59,6 +59,7 @@ volume.oninput = ()=>{
   changeVolume()
   if(!pausedByUser) playBackground(true)
 }
+if(mobileReader.matches) volume.value = '10'
 changeVolume()
 toggleMusic.onclick = ()=>{
   if(toggleMusic.classList.contains('playing')){
