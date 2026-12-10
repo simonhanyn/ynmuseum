@@ -18,10 +18,10 @@ small:before,small:after{width:3vw}
 footer{justify-content:flex-start;gap:4vw}
 @media(max-aspect-ratio: 6/5){#hall{background-size:cover}.intro{width:100%;top:12%;left:0;background:radial-gradient(ellipse,#06193dd9,transparent 72%)}h1{font-size:min(8vw,6vh);margin:5px 0}#read{top:46%;width:min(63vw,39svh)}#watch{top:75%;left:50%;width:min(42vw,23svh)}footer{justify-content:space-between}header{top:0}.brand img{width:min(31vw,15vh)}.tag,#watch .tag{padding:7px 14px;top:calc(100% + 10px)}}
 
-#hall{background-size:cover;background-position:center;filter:grayscale(1) contrast(1.12) brightness(1.35);transform:scale(1.015)}
-#hall:after{content:"";position:absolute;inset:0;background:#fff1}
-main:after{background:linear-gradient(#02112c99,transparent 34%,transparent 72%,#03112799),url(cross.webp) center/cover;mix-blend-mode:hard-light;opacity:.87}
-main:before{content:"";position:absolute;inset:0;z-index:-2;background:#123b80;mix-blend-mode:color;pointer-events:none}
+#hall{background-size:cover;background-position:center;filter:saturate(.57) sepia(.19) contrast(1.09) brightness(1.34);transform:scale(1.015)}
+#hall:after{content:"";position:absolute;inset:0;background:transparent}
+main:after{background:url(cross.webp) center/cover no-repeat;mix-blend-mode:normal;filter:grayscale(.86) sepia(.55);opacity:.32}
+main:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,#23170c38,transparent 27%,transparent 74%,#1a0e0699);mix-blend-mode:normal;pointer-events:none}
 #sub{position:absolute;top:5.5%;width:100%;letter-spacing:.08em;font:14px Arial,sans-serif;color:#fff4d4;text-shadow:0 1px 5px #000,0 0 12px #001435}
 .intro{left:3%;top:37%;width:27%}
 h1{font-size:clamp(28px,3.65vw,72px);line-height:1.35;word-break:keep-all;text-wrap:balance;text-shadow:0 2px 12px #001437,0 1px 4px #000}
@@ -31,7 +31,7 @@ h1{font-size:clamp(28px,3.65vw,72px);line-height:1.35;word-break:keep-all;text-w
 footer{justify-content:space-between}
 @media(max-aspect-ratio:6/5){#sub{top:12%;font-size:clamp(11px,3vw,14px)}.intro{width:100%;left:0;top:15%}h1{font-size:min(8vw,5vh)}#read{top:46%}#watch{top:75%}main:after{background-size:cover,auto 100%}}
 @media(max-height:520px) and (orientation:landscape){#sub{font-size:11px;top:6%}.brand img{width:95px}.tag,#watch .tag{padding:6px 12px;font-size:12px;top:calc(100% + 8px)}}
-main:after{mask-image:radial-gradient(ellipse 26% 22% at 97% 93%,transparent 68%,black 100%)}#watch .screen{background-size:cover,80% auto,150% auto}
+main:after{mask-image:radial-gradient(ellipse 30% 56% at 50% 42%,black 12%,transparent 94%)}#watch .screen{background-size:cover,80% auto,150% auto}
 .docs{display:flex;gap:16px}.docs button{flex-direction:column;gap:14px;width:min(22vw,190px);line-height:1.6;word-break:keep-all}
 #content .docs img{width:100%;height: min(30vh,250px);object-fit:contain}
 #content .docs button:hover{transform:translateY(-3px)}
@@ -101,6 +101,19 @@ dialog.reading{position:fixed;inset:0;margin:0;padding:0;width:100%;max-width:no
   }
 }
 #world, #fallback { filter: contrast(1.045); }
+#hall::after{
+  background:conic-gradient(from 0deg at 12% -2%,transparent 119deg,#fff6cf44 122deg,transparent 124deg,#ffe6ad52 129deg,transparent 134deg,#fff0bc32 139deg,transparent 143deg);
+  mask-image:radial-gradient(ellipse 68% 96% at 12% 0%,black,transparent 82%);
+}
+.intro{text-shadow:0 2px 12px #201005,0 1px 5px #251407}
+@media(max-aspect-ratio:6/5){
+  .intro{background:radial-gradient(ellipse,#301b0bad,transparent 72%)}
+  #hall::after{background-position:center;transform:translateX(-5%)}
+}
+.bookbar{display:flex;align-items:center;justify-content:center;gap:30px;height:44px}
+dialog:has(.spread) #content .bookbar button{margin:0;height:44px;color:#ffe0a4}
+#content .sheet .leaf:only-child img{mix-blend-mode:normal}
+#content .paper-stack img{height:auto}
 </style>
 <main><div id="hall"></div><canvas id="world"></canvas>
 <header><div class="brand"><img src="anniversary.png" alt="토론토영락교회 50주년 1977–2027"></div><nav><button id="list"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>자료 목록</button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
@@ -109,4 +122,4 @@ dialog.reading{position:fixed;inset:0;margin:0;padding:0;width:100%;max-width:no
 <button id="watch"><span class="screen"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></span></span><span class="tag">성경 필사 동영상</span></button>
 <footer><button id="info"><span class="num">01</span><span class="line"></span>전시 안내</button><button id="qr"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
 <dialog><button id="close" aria-label="닫기">×</button><div id="content"></div></dialog>
-<script src="exhibits.js"></script><script src="app.js?v=mobile-scroll-hd"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>
+<script src="exhibits.js"></script><script src="app.js?v=desert-qa-1"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>

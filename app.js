@@ -4,12 +4,21 @@ function show(html){d.classList.remove('reading');c.innerHTML=html;if(!d.open)d.
 on('close',()=>d.close());d.onclose=()=>{if(!d.open){d.classList.remove('reading');c.replaceChildren()}};d.onclick=a=>{if(a.target===d)d.close()}
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
-on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 시편 131–132편 필사 예시를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
+on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 시편 필사 예시와 Q&A를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
 const label = '시편 131–132편 성경필사 작성 예시'
-const pages = [1,2].map(number=>({number,src:'leaf-psalms-'+number+'.jpg'}))
+const pages = [
+  {number:1,src:'leaf-psalms-1.jpg',label},
+  {number:2,src:'leaf-psalms-2.jpg',label},
+  {number:3,src:'handwriting-qa.webp',label:'성경필사 Q&A'}
+]
 function library(){
-  show('<h2>성경필사 자료</h2><div class="docs"><button><img alt="" src="'+pages[0].src+'"><span>'+label+'</span></button></div>')
-  $('.docs button').onclick = openDoc
+  show('<h2>성경필사 자료</h2><div class="docs"></div>')
+  for(const item of [pages[0],pages[2]]){
+    const button = document.createElement('button')
+    button.innerHTML = '<img alt="" src="'+item.src+'"><span>'+item.label+'</span>'
+    button.onclick = ()=>openDoc(item.number)
+    $('.docs').append(button)
+  }
 }
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
@@ -24,13 +33,15 @@ function readVertical(page, direct = false){
     back.textContent = '← 메인으로'
     back.onclick = ()=>d.close()
   } else {
-    back.onclick = openDoc
+    back.onclick = ()=>openDoc(page)
   }
   const stack = $('.paper-stack')
-  pages.forEach(({src,number},index)=>{
+  pages.forEach(({src,number,label},index)=>{
     const sheet = document.createElement('figure')
     const image = new Image()
     image.alt = label+' '+number+'쪽'
+    image.width = number===3 ? 1024 : 1100
+    image.height = number===3 ? 1536 : 1700
     image.src = src
     const caption = document.createElement('figcaption')
     caption.textContent = label+' · '+(index+1)+' / '+pages.length
@@ -51,12 +62,16 @@ function readVertical(page, direct = false){
     }
   }
 }
-function openDoc(){
-  if(mobileReader.matches) return readVertical(1, true)
-  show('<button class="back">← 자료 목록</button><div class="spread"><div class="sheet"></div></div>')
+function openDoc(page=1){
+  if(mobileReader.matches) return readVertical(page, true)
+  const qa = page===3
+  show('<div class="bookbar"><button class="back">← 자료 목록</button><button class="turn"></button></div><div class="spread"><div class="sheet"></div></div>')
   $('.back').onclick = library
+  const turn = $('.turn')
+  turn.textContent = qa ? '← 필사 예시' : 'Q&A →'
+  turn.onclick = ()=>openDoc(qa ? 1 : 3)
   const sheet = $('.sheet')
-  for(const {src,number} of pages){
+  for(const {src,number,label} of qa ? pages.slice(2) : pages.slice(0,2)){
     const button = document.createElement('button')
     button.className = 'leaf'
     button.onclick = ()=>readVertical(number)
@@ -64,11 +79,26 @@ function openDoc(){
     image.src = src
     image.alt = label+' '+number+'쪽'
     const caption = document.createElement('span')
-    caption.textContent = number+'쪽 · 크게 보기'
+    caption.textContent = (qa ? 'Q&A' : number+'쪽')+' · 크게 보기'
     button.append(image,caption)
     sheet.append(button)
   }
+  let start
+  sheet.ontouchstart = event=>{start=event.touches.length===1 ? event.touches[0] : null}
+  sheet.addEventListener('touchend',event=>{
+    if(!start) return
+    const end=event.changedTouches[0], dx=end.clientX-start.clientX
+    if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(end.clientY-start.clientY) && (qa ? dx>0 : dx<0)){
+      event.preventDefault()
+      turn.click()
+    }
+  },{passive:false})
 }
+document.addEventListener('keydown',event=>{
+  if(!d.open || event.repeat || event.altKey || event.metaKey) return
+  const sheet = $('.sheet')
+  if(sheet && event.key===(sheet.children.length===1 ? 'ArrowLeft' : 'ArrowRight')) $('.turn').click()
+})
 function scene3d(){
 const B=BABYLON;if(!B.Engine.isSupported())return
 let engine=new B.Engine($('#world'),true,{alpha:true}),s=new B.Scene(engine),cam=new B.FreeCamera('eye',new B.Vector3(0,0,-1000),s)
