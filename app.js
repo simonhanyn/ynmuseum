@@ -32,8 +32,10 @@ let musicBlocked = false
 let needsTilt = false
 let requestingTilt = false
 const tiltButton = $('#tilt')
+const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
+mobileReader.addEventListener?.('change',updateStart)
 function updateStart(){
-  const needMusic = musicBlocked && !pausedByUser && !watching
+  const needMusic = !mobileReader.matches && musicBlocked && !pausedByUser && !watching
   tiltButton.hidden = !needsTilt && !needMusic
   tiltButton.textContent = needsTilt ? (needMusic ? '음악·기울기 시작' : '기울기 허용') : '음악 시작'
   tiltButton.setAttribute('aria-label',tiltButton.textContent)
@@ -191,7 +193,7 @@ document.addEventListener('keydown',event=>{
 song.autoplay = true
 playBackground()
 updateStart()
-const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
+
 function readVertical(page, direct = false){
   const start = page-1
   show('<section class="vertical-reader"><header><button class="catalog">← 책으로</button><span>성경필사</span></header><div class="paper-stack"></div></section>')
