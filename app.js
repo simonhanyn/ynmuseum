@@ -49,8 +49,12 @@ function updateMusicButton(){
   toggleMusic.title = action
   toggleMusic.classList.toggle('playing', playing)
 }
+const maxMusicLevel = mobileReader.matches ? 0.2 : 1
+function musicLevel(){
+  return maxMusicLevel * Number(volume.value) / 100
+}
 function changeVolume(){
-  const level = Number(volume.value)/100
+  const level = musicLevel()
   if(gain) gain.gain.setTargetAtTime(level,audioContext.currentTime,0.015)
   else song.volume = level
   volume.setAttribute('aria-valuetext',volume.value+'%')
@@ -59,7 +63,7 @@ volume.oninput = ()=>{
   changeVolume()
   if(!pausedByUser) playBackground(true)
 }
-if(mobileReader.matches) volume.value = '10'
+if(mobileReader.matches) volume.value = '50'
 changeVolume()
 toggleMusic.onclick = ()=>{
   if(toggleMusic.classList.contains('playing')){
@@ -76,13 +80,13 @@ updateMusicButton()
 async function playBackground(gesture = false){
   if(pausedByUser || watching || (!song.paused && (!audioContext || audioContext.state==='running'))) return
   try {
-    if(Math.abs(song.volume-Number(volume.value)/100)>.01 && !audioContext){
+    if(Math.abs(song.volume-musicLevel())>.01 && !audioContext){
       const AudioEngine = window.AudioContext || window.webkitAudioContext
       if(AudioEngine){
         audioContext = new AudioEngine()
         audioContext.onstatechange = updateMusicButton
         gain = audioContext.createGain()
-        gain.gain.value = Number(volume.value)/100
+        gain.gain.value = musicLevel()
         audioContext.createMediaElementSource(song).connect(gain).connect(audioContext.destination)
       }
     }
