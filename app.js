@@ -36,6 +36,7 @@ function setVolume(){
 volume.oninput = setVolume
 setVolume()
 stopMusic.disabled = true
+let autoPending = true
 async function startMusic(){
   try {
     const AudioEngine = window.AudioContext || window.webkitAudioContext
@@ -43,17 +44,26 @@ async function startMusic(){
       context = new AudioEngine()
       gain = context.createGain()
       context.createMediaElementSource(song).connect(gain).connect(context.destination)
-      setVolume()
+      gain.gain.value = Number(volume.value)/100
     }
-    if(context) context.resume()
+    if(context && context.state !== 'running'){
+      if(!navigator.userActivation?.isActive && autoPending) return
+      context.resume().catch(()=>{})
+    }
     $('#track').textContent = '참된교회'
     await song.play()
+    autoPending = false
   } catch(error){
-    if(error.name!=='AbortError') $('#track').textContent = '재생 오류'
+    if(error.name!=='AbortError' && error.name!=='NotAllowedError') $('#track').textContent = '재생 오류'
   }
 }
-playMusic.onclick = startMusic
+playMusic.onclick = ()=>{
+  autoPending = false
+  startMusic()
+}
 stopMusic.onclick = ()=>{
+  autoPending = false
+  resumeSong = false
   song.pause()
   song.currentTime = 0
 }
@@ -67,10 +77,19 @@ d.addEventListener('close',()=>{
   }
 })
 on('watch',()=>{
-  resumeSong = !song.paused
+  resumeSong = autoPending || !song.paused
+  autoPending = false
   if(resumeSong) song.pause()
   show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>')
 })
+function unlockMusic(event){
+  if(!autoPending || event.target.closest('#watch, #musicPlay, #musicStop, video')) return
+  if(event.type==='keydown' && !['Enter',' '].includes(event.key)) return
+  startMusic()
+}
+document.addEventListener('click',unlockMusic,true)
+document.addEventListener('keydown',unlockMusic,true)
+startMusic()
 const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
 function readVertical(page, direct = false){
   const start = page-1
