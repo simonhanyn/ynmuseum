@@ -22,7 +22,55 @@ function library(){
 }
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
-on('watch',()=>show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>'))
+const song = $('#song')
+const volume = $('#volume')
+const playMusic = $('#musicPlay')
+const stopMusic = $('#musicStop')
+let context, gain
+function setVolume(){
+  const value = Number(volume.value)/100
+  if(gain) gain.gain.setTargetAtTime(value,context.currentTime,0.015)
+  else song.volume = value
+  volume.setAttribute('aria-valuetext',volume.value+'%')
+}
+volume.oninput = setVolume
+setVolume()
+stopMusic.disabled = true
+async function startMusic(){
+  try {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext
+    if(!context && AudioEngine && Math.abs(song.volume-volume.value/100)>.01){
+      context = new AudioEngine()
+      gain = context.createGain()
+      context.createMediaElementSource(song).connect(gain).connect(context.destination)
+      setVolume()
+    }
+    if(context) context.resume()
+    $('#track').textContent = '참된교회'
+    await song.play()
+  } catch(error){
+    if(error.name!=='AbortError') $('#track').textContent = '재생 오류'
+  }
+}
+playMusic.onclick = startMusic
+stopMusic.onclick = ()=>{
+  song.pause()
+  song.currentTime = 0
+}
+song.onplay = ()=>{playMusic.disabled=true;stopMusic.disabled=false}
+song.onpause = ()=>{playMusic.disabled=false;stopMusic.disabled=true}
+let resumeSong = false
+d.addEventListener('close',()=>{
+  if(resumeSong && !d.open){
+    resumeSong = false
+    startMusic()
+  }
+})
+on('watch',()=>{
+  resumeSong = !song.paused
+  if(resumeSong) song.pause()
+  show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>')
+})
 const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
 function readVertical(page, direct = false){
   const start = page-1
