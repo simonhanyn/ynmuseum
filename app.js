@@ -37,58 +37,76 @@ volume.oninput = setVolume
 setVolume()
 stopMusic.disabled = true
 let autoPending = true
-async function startMusic(){
+let resumeSong = false
+let attempt = 0
+function updatePlayer(){
+  const audible = !song.paused && (!context || context.state === 'running')
+  playMusic.disabled = audible
+  stopMusic.disabled = !audible && !autoPending
+  if(audible){
+    autoPending = false
+    $('#track').textContent = '참된교회'
+  }
+}
+async function startMusic(gesture = false){
+  const id = ++attempt
   try {
     const AudioEngine = window.AudioContext || window.webkitAudioContext
     if(!context && AudioEngine && Math.abs(song.volume-volume.value/100)>.01){
       context = new AudioEngine()
       gain = context.createGain()
-      context.createMediaElementSource(song).connect(gain).connect(context.destination)
       gain.gain.value = Number(volume.value)/100
+      context.createMediaElementSource(song).connect(gain).connect(context.destination)
+      context.onstatechange = updatePlayer
     }
-    if(context && context.state !== 'running'){
-      if(!navigator.userActivation?.isActive && autoPending) return
-      context.resume().catch(()=>{})
+    if(context && context.state !== 'running' && !gesture){
+      $('#track').textContent = '터치해 재생'
+      return
     }
-    $('#track').textContent = '참된교회'
-    await song.play()
-    autoPending = false
+    const ready = context && context.state !== 'running' ? context.resume() : undefined
+    await Promise.all([song.play(),ready])
+    if(id===attempt) updatePlayer()
   } catch(error){
-    if(error.name!=='AbortError' && error.name!=='NotAllowedError') $('#track').textContent = '재생 오류'
+    if(id!==attempt || error.name==='AbortError') return
+    $('#track').textContent = error.name==='NotAllowedError' ? '눌러서 재생' : '재생 오류'
+    updatePlayer()
   }
 }
-playMusic.onclick = ()=>{
-  autoPending = false
-  startMusic()
-}
+playMusic.onclick = ()=>startMusic(true)
 stopMusic.onclick = ()=>{
+  attempt++
   autoPending = false
   resumeSong = false
   song.pause()
   song.currentTime = 0
+  $('#track').textContent = '참된교회'
+  updatePlayer()
 }
-song.onplay = ()=>{playMusic.disabled=true;stopMusic.disabled=false}
-song.onpause = ()=>{playMusic.disabled=false;stopMusic.disabled=true}
-let resumeSong = false
+song.onplaying = updatePlayer
+song.onpause = updatePlayer
 d.addEventListener('close',()=>{
   if(resumeSong && !d.open){
     resumeSong = false
-    startMusic()
+    autoPending = true
+    startMusic(true)
   }
 })
 on('watch',()=>{
   resumeSong = autoPending || !song.paused
   autoPending = false
-  if(resumeSong) song.pause()
+  attempt++
+  song.pause()
   show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>')
 })
 function unlockMusic(event){
-  if(!autoPending || event.target.closest('#watch, #musicPlay, #musicStop, video')) return
-  if(event.type==='keydown' && !['Enter',' '].includes(event.key)) return
-  startMusic()
+  if(!autoPending || event.target.closest?.('#watch, #musicPlay, #musicStop, video')) return
+  if(event.type==='keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey)) return
+  if(event.type==='pointerdown' && event.pointerType!=='mouse') return
+  startMusic(true)
 }
-document.addEventListener('click',unlockMusic,true)
-document.addEventListener('keydown',unlockMusic,true)
+for(const type of ['pointerdown','touchend','pointerup','click','keydown']){
+  document.addEventListener(type,unlockMusic,{capture:true,passive:true})
+}
 startMusic()
 const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
 function readVertical(page, direct = false){
@@ -186,3 +204,20 @@ function resize(){
 resize();addEventListener('resize',resize);addEventListener('pointermove',a=>{x=a.clientX/innerWidth-.5;$('#hall').style.translate=-x*12+'px 0'})
 engine.runRenderLoop(()=>{let t=performance.now()/1000;mesh.position.y=base+6*Math.sin(t*1.4);mesh.rotation.y=.055*x;mesh.rotation.x=-Math.PI/2;$('#read').style.animation='none';$('#read').style.translate='0 '+(-6*Math.sin(t*1.4))+'px';s.render()})
 }
+
+function lightDust(){
+  const layer = $('#dust')
+  const count = Math.min(95,Math.round(innerWidth/19)+18)
+  for(let i=0;i<count;i++){
+    const mote = document.createElement('i')
+    const size = 0.7+Math.random()*1.6
+    mote.style.left = Math.random()*100+'%'
+    mote.style.top = Math.random()*100+'%'
+    mote.style.width = mote.style.height = size+'px'
+    mote.style.setProperty('--drift',Math.random()*84-42+'px')
+    mote.style.animationDuration = 12+Math.random()*17+'s'
+    mote.style.animationDelay = -Math.random()*30+'s'
+    layer.append(mote)
+  }
+}
+lightDust()
