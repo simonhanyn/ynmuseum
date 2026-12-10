@@ -170,6 +170,8 @@ main:after{translate:calc(-.45 * var(--px)) calc(-.45 * var(--py))}
 #world{transform:translate(var(--px),var(--py))}
 #read{transform:translate(calc(-50% + var(--px)),calc(-50% + var(--py)))}
 #watch{transform:translate(calc(-50% + 1.3 * var(--px)),calc(-50% + 1.3 * var(--py)))}
+#tilt:not([hidden]){padding:8px 12px;border:1px solid #d9b379;border-radius:24px;background:#321e10ed;color:#ffe9be;white-space:nowrap}
+@media(max-width:480px){#tilt:not([hidden]){position:fixed;top:8%;left:50%;transform:translateX(-50%);z-index:3}}
 </style>
 <main><div id="hall"></div><div id="dust" aria-hidden="true"></div><canvas id="world"></canvas>
 <header><div class="brand"><img src="anniversary.png" alt="토론토영락교회 50주년 1977–2027"></div><nav><button id="tilt" hidden aria-label="기울기 효과 켜기">기울기 켜기</button><button id="list"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>자료 목록</button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
@@ -182,4 +184,4 @@ main:after{translate:calc(-.45 * var(--px)) calc(-.45 * var(--py))}
 <input id="volume" type="range" min="0" max="100" value="20" aria-label="음악 볼륨">
 </div><button id="qr" aria-label="모바일로 보기"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
 <dialog><button id="close" aria-label="닫기">×</button><div id="content"></div></dialog>
-<script src="exhibits.js"></script><script src="app.js?v=tilt-audio-2"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>
+<script src="exhibits.js"></script><script src="app.js?v=default-on-3"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>

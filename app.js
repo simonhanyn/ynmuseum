@@ -28,8 +28,20 @@ const volume = $('#volume')
 let audioContext, gain
 let watching = false
 let pausedByUser = false
+let musicBlocked = false
+let needsTilt = false
+let requestingTilt = false
+const tiltButton = $('#tilt')
+function updateStart(){
+  const needMusic = musicBlocked && !pausedByUser && !watching
+  tiltButton.hidden = !needsTilt && !needMusic
+  tiltButton.textContent = needsTilt ? (needMusic ? '음악·기울기 시작' : '기울기 허용') : '음악 시작'
+  tiltButton.setAttribute('aria-label',tiltButton.textContent)
+}
 function updateMusicButton(){
   const playing = !song.paused && (!audioContext || audioContext.state==='running')
+  if(playing || pausedByUser) musicBlocked = false
+  updateStart()
   const action = playing ? '음악 일시정지' : '음악 재생'
   toggleMusic.setAttribute('aria-label', action)
   toggleMusic.title = action
@@ -71,12 +83,19 @@ async function playBackground(gesture = false){
         audioContext.createMediaElementSource(song).connect(gain).connect(audioContext.destination)
       }
     }
-    if(!gesture && audioContext?.state==='suspended') return
+    if(!gesture && audioContext?.state==='suspended'){
+      musicBlocked = true
+      updateStart()
+      return
+    }
     const ready = audioContext?.state==='suspended' ? audioContext.resume() : undefined
     await Promise.all([song.play(),ready])
     updateMusicButton()
   } catch(error){
-    if(!['NotAllowedError','AbortError'].includes(error.name)) console.warn(error)
+    if(error.name==='NotAllowedError'){
+      musicBlocked = true
+      updateStart()
+    } else if(error.name!=='AbortError') console.warn(error)
   }
 }
 let resumeAfterVideo = false
@@ -92,10 +111,7 @@ d.addEventListener('close',()=>{
     if(resumeAfterVideo) playBackground(true)
   }
 })
-song.autoplay = true
-playBackground()
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
-const tiltButton = $('#tilt')
 const root = document.querySelector('main')
 let origin, frame, x=0, y=0, goalX=0, goalY=0
 function moveScene(){
@@ -129,22 +145,52 @@ function tiltScene({beta,gamma}){
   if(d.open || motion.matches || !Number.isFinite(beta) || !Number.isFinite(gamma)) return
   if(!origin) origin={beta,gamma}
   const angle=(screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180
-  const dx=(gamma-origin.gamma)/16, dy=(beta-origin.beta)/16
+  const dx=(gamma-origin.gamma)/10, dy=(beta-origin.beta)/10
   aim(dx*Math.cos(angle)+dy*Math.sin(angle),dy*Math.cos(angle)-dx*Math.sin(angle))
 }
 const orientationAPI = window.DeviceOrientationEvent
-if(orientationAPI && navigator.maxTouchPoints>0 && !motion.matches){
-  const enable = ()=>window.addEventListener('deviceorientation',tiltScene)
-  if(typeof orientationAPI.requestPermission==='function'){
-    tiltButton.hidden=false
-    tiltButton.onclick=async()=>{
-      try{
-        if(await orientationAPI.requestPermission()==='granted') enable()
-      }catch(error){console.warn(error)}
-      tiltButton.hidden=true
+const touchDevice = navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches
+async function askTilt(gesture){
+  if(requestingTilt || !needsTilt) return
+  requestingTilt = true
+  try{
+    const result = await orientationAPI.requestPermission()
+    needsTilt = result !== 'granted'
+    if(result==='denied' && gesture) {
+      needsTilt = false
+      show('<h2>기울기 권한</h2><p>브라우저에서 동작 및 방향 센서 접근을 허용한 후 새로 열어 주세요.</p>')
     }
-  }else enable()
+  } catch(error){
+    needsTilt = true
+  } finally {
+    requestingTilt = false
+    updateStart()
+  }
 }
+if(orientationAPI && touchDevice && !motion.matches){
+  window.addEventListener('deviceorientation',event=>{
+    if(!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return
+    if(needsTilt){
+      needsTilt = false
+      updateStart()
+    }
+    tiltScene(event)
+  })
+  needsTilt = typeof orientationAPI.requestPermission==='function'
+  if(needsTilt) askTilt(false)
+}
+function activate(event){
+  if(event.target.closest?.('#watch,video,#toggleMusic,#volume') || watching) return
+  if(!pausedByUser && (song.paused || musicBlocked)) playBackground(true)
+  if(needsTilt && (event.target.closest?.('#tilt') || !event.target.closest?.('button, a, input, dialog'))) askTilt(true)
+}
+document.addEventListener('click',activate,true)
+document.addEventListener('keydown',event=>{
+  if(!event.repeat && event.key==='Enter' && event.target===document.body) activate(event)
+})
+song.autoplay = true
+playBackground()
+updateStart()
 const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
 function readVertical(page, direct = false){
   const start = page-1
