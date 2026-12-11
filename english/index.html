@@ -27,7 +27,7 @@ main:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gr
 h1{font-size:clamp(28px,3.65vw,72px);line-height:1.35;word-break:keep-all;text-wrap:balance;text-shadow:0 2px 12px #001437,0 1px 4px #000}
 #read{top:57%;filter:drop-shadow(0 12px 16px #0007)}
 #watch{top:56%}#watch .tag{border:1px solid #d8b17c99}
-#watch .screen{background-image:linear-gradient(#03133155,#03133155),url(folio.png),url(cross.webp)!important;background-size:cover,80% auto,cover;background-repeat:no-repeat}
+#watch .screen{background-size:contain;background-position:center;background-color:#382a1b;background-repeat:no-repeat}
 footer{justify-content:space-between}
 @media(max-aspect-ratio:6/5){#sub{top:12%;font-size:clamp(11px,3vw,14px)}.intro{width:100%;left:0;top:15%}h1{font-size:min(8vw,5vh)}#read{top:46%}#watch{top:75%}main:after{background-size:cover,auto 100%}}
 @media(max-height:520px) and (orientation:landscape){#sub{font-size:11px;top:6%}.brand img{width:95px}.tag,#watch .tag{padding:6px 12px;font-size:12px;top:calc(100% + 8px)}}
@@ -115,7 +115,7 @@ dialog:has(.spread) #content .bookbar button{margin:0;height:44px;color:#ffe0a4}
 #content .sheet .leaf:only-child img{mix-blend-mode:normal}
 #content .paper-stack img{height:auto}
 .tag,#watch .tag{background:linear-gradient(#482e1bee,#241408f5);color:#fff1d4;border:1px solid #d9b379;box-shadow:0 3px 12px #1d0d0670}
-#watch .screen{animation:none;background-image:linear-gradient(#44210826,#2b13064d),url(folio.png),url(hall.jpg)!important;background-size:cover,80% auto,cover}
+#watch .screen{animation:none;background-size:contain;background-position:center;background-color:#382a1b}
 #watch{animation:float 4.8s ease-in-out infinite}
 .play{background:#39210cbd;color:#ffdf9d;border-color:#ffe6b7}
 body,dialog,.paper-stack figcaption{background:#291b12}
@@ -184,4 +184,4 @@ main:after{translate:calc(-.45 * var(--px)) calc(-.45 * var(--py))}
 <input id="volume" type="range" min="0" max="100" value="20" aria-label="Music volume">
 </div><button id="qr" aria-label="View on mobile"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>View on mobile</button></footer></main>
 <dialog><button id="close" aria-label="Close">×</button><div id="content"></div></dialog>
-<script src="exhibits.js"></script><script src="app.js?v=esv-1"></script><script defer src="babylon.js" onload="scene3d()"></script></html>
+<script src="exhibits.js?v=english-poster"></script><script src="app.js?v=esv-1"></script><script defer src="babylon.js" onload="scene3d()"></script></html>
