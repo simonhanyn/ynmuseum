@@ -4,7 +4,7 @@ function show(html){d.classList.remove('reading');c.innerHTML=html;if(!d.open)d.
 on('close',()=>d.close());d.onclose=()=>{if(!d.open){d.classList.remove('reading');c.replaceChildren()}};d.onclick=a=>{if(a.target===d)d.close()}
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
-on('info',()=>show('<h2>Exhibit guide</h2><p>Open the book to read the ESV handwriting example for Psalms 131–132.</p><p>Select the video kiosk to watch the Bible handwriting video.</p><p>This is a sample instructional video.</p>'))
+on('info',()=>show('<h2>Exhibit guide</h2><p>Open the book to read the ESV handwriting example for Psalms 131–132.</p><p>Select the video kiosk to watch the Bible handwriting video.</p>'))
 const label = 'Psalms 131–132 · ESV Handwriting Example'
 const pages = [
   {number:1,src:'esv-1.jpg',label},
@@ -109,11 +109,40 @@ async function playBackground(gesture = false){
   }
 }
 let resumeAfterVideo = false
+let filmUrl
+async function loadFilm(player, status){
+  const controller = new AbortController()
+  d.addEventListener('close',()=>controller.abort(),{once:true})
+  try {
+    if(!filmUrl){
+      let completed = 0
+      const parts = await Promise.all(Array.from({length:e.video.parts},async (_,i)=>{
+        const response = await fetch(e.video.prefix+String(i).padStart(2,'0')+'.bin',{signal:controller.signal})
+        if(!response.ok) throw Error(response.status)
+        const part = await response.blob()
+        status.textContent = 'Loading video '+Math.round(++completed/e.video.parts*100)+'%'
+        return part
+      }))
+      const film = new Blob(parts,{type:'video/mp4'})
+      if(film.size!==e.video.bytes) throw Error('Incomplete video')
+      filmUrl = URL.createObjectURL(film)
+    }
+    if(!player.isConnected) return
+    status.remove()
+    player.src = filmUrl
+    player.play().catch(()=>{ player.controls = true })
+  } catch(error){
+    if(controller.signal.aborted) return
+    controller.abort()
+    status.textContent = 'Close and reopen the video to retry.'
+  }
+}
 on('watch',()=>{
   resumeAfterVideo = !song.paused && !pausedByUser
   watching = true
   song.pause()
-  show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>')
+  show('<video playsinline controls poster="'+e.poster+'"></video><p role="status">Loading video…</p>')
+  loadFilm(c.querySelector('video'),c.querySelector('[role="status"]'))
 })
 d.addEventListener('close',()=>{
   if(watching && !d.open){
