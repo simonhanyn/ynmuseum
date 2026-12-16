@@ -172,9 +172,20 @@ main:after{translate:calc(-.45 * var(--px)) calc(-.45 * var(--py))}
 #watch{transform:translate(calc(-50% + 1.3 * var(--px)),calc(-50% + 1.3 * var(--py)))}
 #tilt:not([hidden]){padding:8px 12px;border:1px solid #d9b379;border-radius:24px;background:#321e10ed;color:#ffe9be;white-space:nowrap}
 @media(max-width:480px){#tilt:not([hidden]){position:fixed;top:8%;left:50%;transform:translateX(-50%);z-index:3}}
-.language{display:inline-flex;align-items:center;gap:3px;background:#28190eee;color:#fff3dc;border:1px solid #c5a374;border-radius:18px;padding:2px;font:600 12px Arial,sans-serif}.language a{margin:0;padding:7px 9px;color:inherit;text-decoration:none;border-radius:16px}.language [aria-current]{background:#f0dcaf;color:#392710}@media(max-width:560px){main>header nav{gap:8px}.language a{padding:7px 5px}.brand img{max-width:21vw}}#watch,#read{transition:filter .25s ease}#watch .screen{filter:brightness(.78)}#read:hover{filter:drop-shadow(0 12px 16px #0007) brightness(1.15)}</style>
+.language{display:inline-flex;align-items:center;gap:3px;background:#28190eee;color:#fff3dc;border:1px solid #c5a374;border-radius:18px;padding:2px;font:600 12px Arial,sans-serif}.language a{margin:0;padding:7px 9px;color:inherit;text-decoration:none;border-radius:16px}.language [aria-current]{background:#f0dcaf;color:#392710}@media(max-width:560px){main>header nav{gap:8px}.language a{padding:7px 5px}.brand img{max-width:21vw}}#watch,#read{transition:filter .25s ease}#watch .screen{filter:brightness(.78)}#read:hover{filter:drop-shadow(0 12px 16px #0007) brightness(1.15)}
+.bible-link{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:22px;border:1px solid #dbb880;color:#ffe9bf;background:#301c0ded;text-decoration:none;font:600 14px Arial,sans-serif;margin:0;white-space:nowrap}
+.bible-link:hover,.bible-link:focus-visible{color:#321d0f;background:#ffe3ad}
+@media(max-width:700px){
+ main>header nav{gap:6px}
+ .bible-link{padding:9px 8px;font-size:12px}
+ #list{font-size:12px;gap:4px;white-space:nowrap}
+ #full{display:none}
+ #tilt:not([hidden]){position:fixed;top:8%;left:50%;transform:translateX(-50%)}
+}
+@media(max-width:390px){#list svg,.bible-link span{display:none}.brand img{max-width:17vw}}
+</style>
 <main><div id="hall"></div><div id="dust" aria-hidden="true"></div><canvas id="world"></canvas>
-<header><div class="brand"><img src="anniversary.png" alt="토론토영락교회 50주년 1977–2027"></div><nav><span class="language" role="group" aria-label="언어"><a lang="ko" href="https://ynmuseum.onrender.com/" aria-current="page">KOR</a><span aria-hidden="true">/</span><a lang="en" href="https://ynmuseum-en.onrender.com/">EN</a></span><button id="tilt" hidden aria-label="기울기 효과 켜기">기울기 켜기</button><button id="list"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>자료 목록</button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
+<header><div class="brand"><img src="anniversary.png" alt="토론토영락교회 50주년 1977–2027"></div><nav><span class="language" role="group" aria-label="언어"><a lang="ko" href="https://ynmuseum.onrender.com/" aria-current="page">KOR</a><span aria-hidden="true">/</span><a lang="en" href="https://ynmuseum-en.onrender.com/">EN</a></span><button id="tilt" hidden aria-label="기울기 효과 켜기">기울기 켜기</button><a class="bible-link" href="https://www.bskorea.or.kr/bible/korbibReadpage.php" target="_blank" rel="noopener noreferrer">성경 읽기<span aria-hidden="true">↗</span></a><button id="list"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>자료 목록</button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></nav></header>
 <div class="intro"><h1 id="title"></h1></div>
 <button id="read"><img id="fallback" alt=""><span class="tag"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>성경필사 책 펼치기</span></button>
 <button id="watch"><span class="screen"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></span></span><span class="tag">성경 필사 동영상</span></button>
@@ -184,4 +195,4 @@ main:after{translate:calc(-.45 * var(--px)) calc(-.45 * var(--py))}
 <input id="volume" type="range" min="0" max="100" value="20" aria-label="음악 볼륨">
 </div><button id="qr" aria-label="모바일로 보기"><svg viewBox="0 0 24 24"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM14 14h3v3h-3zM21 14v4m-7 3h4m3 0h1"/></svg>모바일로 보기</button></footer></main>
 <dialog><button id="close" aria-label="닫기">×</button><div id="content"></div></dialog>
-<script src="exhibits.js"></script><script src="app.js?v=mobile-gain-10"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>
+<script src="exhibits.js?v=dec15-film"></script><script src="app.js?v=dec15-film"></script><script defer src="babylon.js" onload="scene3d()"></script><script defer src="pdf.min.js"></script></html>

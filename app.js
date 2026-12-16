@@ -4,7 +4,7 @@ function show(html){d.classList.remove('reading');c.innerHTML=html;if(!d.open)d.
 on('close',()=>d.close());d.onclose=()=>{if(!d.open){d.classList.remove('reading');c.replaceChildren()}};d.onclick=a=>{if(a.target===d)d.close()}
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
-on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 시편 필사 예시와 Q&A를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p><p>동영상은 예시 안내 영상입니다.</p>'))
+on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 시편 필사 예시와 Q&A를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p>'))
 const label = '시편 131–132편 성경필사 작성 예시'
 const pages = [
   {number:1,src:'leaf-psalms-1.jpg',label},
@@ -106,11 +106,40 @@ async function playBackground(gesture = false){
   }
 }
 let resumeAfterVideo = false
+let filmUrl
+async function loadFilm(player, status){
+  const controller = new AbortController()
+  d.addEventListener('close',()=>controller.abort(),{once:true})
+  try {
+    if(!filmUrl){
+      let completed = 0
+      const parts = await Promise.all(Array.from({length:e.video.parts},async (_,i)=>{
+        const response = await fetch(e.video.prefix+String(i).padStart(2,'0')+'.bin',{signal:controller.signal})
+        if(!response.ok) throw Error(response.status)
+        const part = await response.blob()
+        status.textContent = '영상 불러오는 중 '+Math.round(++completed/e.video.parts*100)+'%'
+        return part
+      }))
+      const film = new Blob(parts,{type:'video/mp4'})
+      if(film.size!==e.video.bytes) throw Error('Incomplete video')
+      filmUrl = URL.createObjectURL(film)
+    }
+    if(!player.isConnected) return
+    status.remove()
+    player.src = filmUrl
+    player.play().catch(()=>{ player.controls = true })
+  } catch(error){
+    if(controller.signal.aborted) return
+    controller.abort()
+    status.textContent = '영상을 닫고 다시 열어 주세요.'
+  }
+}
 on('watch',()=>{
   resumeAfterVideo = !song.paused && !pausedByUser
   watching = true
   song.pause()
-  show('<video playsinline controls autoplay poster="'+e.poster+'" src="'+e.video+'"></video>')
+  show('<video playsinline controls poster="'+e.poster+'"></video><p role="status">영상 불러오는 중…</p>')
+  loadFilm(c.querySelector('video'),c.querySelector('[role="status"]'))
 })
 d.addEventListener('close',()=>{
   if(watching && !d.open){
