@@ -7,8 +7,8 @@ if(!document.fullscreenEnabled)$('#full').hidden=true
 on('info',()=>show('<h2>Exhibit guide</h2><p>Open the book to read the ESV handwriting example for Psalms 131–132.</p><p>Select the video kiosk to watch the Bible handwriting video.</p>'))
 const label = 'Psalms 131–132 · ESV Handwriting Example'
 const pages = [
-  {number:1,src:'esv-1.jpg',label},
-  {number:2,src:'esv-2.jpg',label},
+  {number:1,src:'manual-dec17-1.jpg',label},
+  {number:2,src:'manual-dec17-2.jpg',label},
 ]
 function library(){
   show('<h2>Handwriting resources</h2><div class="docs"></div>')
@@ -19,8 +19,8 @@ function library(){
     $('.docs').append(button)
   }
   const pdf=document.createElement('a')
-  pdf.href='psalms-esv.pdf'
-  pdf.textContent='Open original PDF'
+  pdf.href='manual-dec17.pdf'
+  pdf.textContent='Open PDF'
   c.append(pdf)
 }
 on('list',library);on('read',()=>openDoc())
