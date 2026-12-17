@@ -23,15 +23,50 @@ const signs = rooms.map(room=>{
   return sign
 })
 
-// Project the original photograph from the centre of each bay.
-// Vary relief continuously so the image stays closed between surfaces.
-function depth(x,y){
-  const dx=Math.abs(x-275)
-  const arch=Math.hypot(dx/158,(Math.min(y,149)-149)/138)
-  const recess=clamp((1-arch)*5,0,1)*clamp((244-y)/24,0,1)
-  const platform=clamp((139-dx)/22,0,1)*clamp((y-226)/13,0,1)
-  const floor=clamp((y-242)/68,0,1)
-  return focal+63*recess-32*platform*(1-floor)-73*floor*clamp((275-dx)/70,0,1)
+// Each outline is in the 550 x 310 reference view. Every part has a
+// single depth, so translating the camera cannot shear its printed stonework.
+function architecture(mural){
+  const parts=[]
+  function part(name,z,x,y,w,h,path,paint){
+    const surface=document.createElement('canvas')
+    surface.width=Math.ceil(w*mural.width/muralWidth)
+    surface.height=Math.ceil(h*mural.height/310)
+    const ctx=surface.getContext('2d')
+    ctx.scale(surface.width/w,surface.height/h)
+    ctx.translate(-x,-y)
+    if(path)ctx.clip(new Path2D(path))
+    if(paint)paint(ctx)
+    else ctx.drawImage(mural,0,0,muralWidth,310)
+    parts.push({name,z,x,y,w,h,surface})
+  }
+
+  // Extend the dark wall behind the opening so a moving arch reveals
+  // masonry rather than a second copy of the arch.
+  part('rear-wall',373,0,0,550,244,null,ctx=>{
+    ctx.drawImage(mural,405,425,850,245,0,0,550,244)
+    ctx.clip(new Path2D('M117 240 L117 125 C148 -24 400 -24 429 125 L429 240 Z'))
+    ctx.drawImage(mural,0,0,550,310)
+    ctx.drawImage(mural,405,650,850,38,117,227,312,13)
+  })
+  part('paving',316,-12,236,574,74,null,ctx=>{
+    ctx.drawImage(mural,0,840,mural.width,94,-12,236,574,74)
+    ctx.drawImage(mural,0,236*mural.height/310,mural.width,74*mural.height/310,0,236,550,74)
+    // Cover the hidden section of floor under the independent plinth.
+    ctx.drawImage(mural,0,276*mural.height/310,mural.width,32*mural.height/310,142,236,271,39)
+  })
+  part('arch',310,54,0,444,132,
+    'M54 0 H498 V132 H431 C408 -27 145 -27 117 132 H54 Z')
+  part('left-support',310,54,119,70,125,
+    'M54 119 H114 L124 126 L117 142 V229 H121 V244 H54 Z')
+  part('right-support',310,424,119,73,125,
+    'M497 119 H433 L424 126 L431 142 V229 H427 V244 H497 Z')
+  part('left-pottery',309,0,0,74,264,
+    'M0 0 H72 L65 60 L74 66 V76 L65 87 V234 L71 245 V259 L0 264 Z')
+  part('right-pottery',309,481,0,69,264,
+    'M550 0 H497 L490 60 L481 66 V76 L490 87 V234 L484 245 V259 L550 264 Z')
+  part('plinth',298,143,227,269,48,
+    'M144 263 L145 237 C145 226 409 222 410 237 L411 263 Q292 286 144 263 Z')
+  return parts
 }
 
 // Each block has a separately textured front, two returns and projecting trim.
@@ -99,45 +134,36 @@ function illuminatePottery(){
   return surface
 }
 
-function webGL(tile,mural){
+function webGL(tile,parts){
   const B=BABYLON
   const engine=new B.Engine(canvas,true)
   const scene=new B.Scene(engine)
   scene.clearColor=new B.Color4(.085,.044,.02,1)
   const camera=new B.FreeCamera('dolly',B.Vector3.Zero(),scene)
-  const wall=new B.StandardMaterial('projected sandstone',scene)
-  wall.disableLighting=true
-  wall.emissiveColor=B.Color3.White()
-  wall.backFaceCulling=false
-  wall.diffuseTexture=new B.DynamicTexture('gallery relief',mural,scene,true)
-  wall.diffuseTexture.update()
-  const data=new B.VertexData()
-  const positions=[],indices=[],uvs=[]
-  const cols=110
-  for(let row=0;row<=62;row++){
-    for(let col=0;col<=cols;col++){
-      const x=col*5,y=row*5,z=depth(x,y)
-      positions.push((x-275)*z/focal,(155-y)*z/focal,z)
-      uvs.push(x/muralWidth,1-y/310)
-      if(row && col){
-        const i=row*(cols+1)+col
-        indices.push(i-cols-2,i-1,i,i-cols-2,i,i-cols-1)
-      }
+  for(const {name,z,x,y,w,h,surface} of parts){
+    const material=new B.StandardMaterial(name,scene)
+    material.disableLighting=true
+    material.emissiveColor=B.Color3.White()
+    const map=new B.DynamicTexture(name,surface,scene,true)
+    map.hasAlpha=true
+    map.update()
+    material.diffuseTexture=map
+    material.transparencyMode=B.Material.MATERIAL_ALPHATEST
+    for(const room of rooms){
+      const plane=B.MeshBuilder.CreatePlane(room+'-'+name,{width:w*z/focal,height:h*z/focal},scene)
+      plane.position.set(room*bay+(x+w/2-275)*z/focal,(155-y-h/2)*z/focal,z)
+      plane.material=material
+      plane.alphaIndex=parts.findIndex(part=>part.name===name)
     }
   }
-  Object.assign(data,{positions,indices,uvs})
-  const mesh=new B.Mesh('vault',scene)
-  data.applyToMesh(mesh)
-  mesh.material=wall
-  for(const side of [-1,1])mesh.createInstance('gallery').position.x=side*bay
   const texture=new B.DynamicTexture('ashlar',tile,scene,true)
   texture.update()
   const light=new B.HemisphericLight('skylight',new B.Vector3(-.4,1,-.55),scene)
   light.groundColor=new B.Color3(.49,.35,.24)
   light.intensity=1.35
-  for(const block of blocks){
+  for(const [index,block] of blocks.entries()){
     const {width,z,x,top,bottom,tone}=block
-    const box=B.MeshBuilder.CreateBox('limestone course',{width,height:bottom-top,depth:Math.max(.2,310-z)},scene)
+    const box=B.MeshBuilder.CreateBox('pier-'+x+'-course-'+index,{width,height:bottom-top,depth:Math.max(.2,310-z)},scene)
     box.position.set(x,155-(top+bottom)/2,(310+z)/2)
     const material=new B.StandardMaterial('chisel',scene)
     material.diffuseTexture=texture
@@ -155,7 +181,7 @@ function webGL(tile,mural){
 }
 
 // Same fixed-axis projection on devices without WebGL.
-function software(tile,mural){
+function software(tile,parts){
   const ctx=canvas.getContext('2d')
   return ()=>{
     const ratio=Math.min(devicePixelRatio,1.5)
@@ -166,22 +192,11 @@ function software(tile,mural){
     ctx.setTransform(scale*ratio,0,0,scale*ratio,canvas.width/2,canvas.height/2)
     ctx.fillStyle='#190d06'
     ctx.fillRect(-1500,-200,3000,400)
-    for(const room of rooms){
-      const offset=room*bay-position
-      if(Math.abs(offset)>innerWidth/scale/2+350)continue
-      // Draw both pottery shelves at full resolution without strip seams.
-      for(const x of [0,500]){
-        ctx.drawImage(mural,x*image.width/muralWidth,0,50*image.width/muralWidth,240*image.height/310,offset+x-275,-155,50.25,240.25)
-      }
-      for(let y=0;y<310;y+=5){
-        const project=x=>x-275+offset*focal/depth(x,y+2.5)
-        const inset=y<240?50:0
-        let a=project(inset)
-        for(let x=inset;x<muralWidth-inset;x+=10){
-          const b=project(x+10)
-          if(b>a)ctx.drawImage(mural,x*image.width/muralWidth,y*image.height/310,10*image.width/muralWidth,5*image.height/310,a,y-155,b-a+.4,5.4)
-          a=b
-        }
+    for(const {surface,x,y,w,h,z} of parts){
+      for(const room of rooms){
+        const left=x-275+(room*bay-position)*focal/z
+        if(left>innerWidth/scale/2 || left+w < -innerWidth/scale/2)continue
+        ctx.drawImage(surface,left,y-155,w,h)
       }
     }
     for(const {x,width,top,bottom,z,tone} of blocks){
@@ -245,8 +260,8 @@ window.onkeydown=e=>{
 window.onresize=resize
 image.onload=()=>{
   const tile=stoneTexture()
-  const mural=illuminatePottery()
-  render=window.BABYLON&&BABYLON.Engine.isSupported()?webGL(tile,mural):software(tile,mural)
+  const parts=architecture(illuminatePottery())
+  render=window.BABYLON&&BABYLON.Engine.isSupported()?webGL(tile,parts):software(tile,parts)
   resize()
 }
 image.src='hall.jpg'
