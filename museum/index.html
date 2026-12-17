@@ -9,7 +9,7 @@ header,footer,section{position:fixed;z-index:1}header{top:4%;left:4%;right:4%;di
 strong{font:600 18px serif;letter-spacing:.05em}strong b{color:#f7d598;margin-right:10px;font-size:26px}
 button,a{font:inherit;cursor:pointer;color:inherit;background:none;border:0;text-decoration:none;display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:12px 18px;border-radius:30px}
 a,nav{background:#1c110be8;border:1px solid #dca966a8}button:hover,a:hover,button[aria-current=true]{background:#f3d49f;color:#311a09}
-section{pointer-events:none;text-align:center;top:42%;left:50%;width:100%;transform:translate(-50%,-50%);text-shadow:0 3px 15px #140802,0 0 30px #150800}
+section{white-space:nowrap;pointer-events:none;text-align:center;top:42%;left:50%;width:100%;transform:translate(-50%,-50%);text-shadow:0 3px 15px #140802,0 0 30px #150800}
 small{letter-spacing:.28em;font:normal clamp(10px,1vw,14px) Georgia;letter-spacing:.26em;color:#ffd99b}
 h1{font:600 clamp(34px,5.1vw,88px) serif;letter-spacing:.05em;margin:16px 0}
 p{font-size:15px;letter-spacing:.1em;color:#f4d9ac}footer{bottom:max(4%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
@@ -22,9 +22,9 @@ footer p{font-size:12px;text-shadow:0 1px 5px black}
 <canvas aria-label="드래그하거나 방향키로 둘러보는 전시실"></canvas>
 <header><strong><b>✝</b>토론토영락교회</strong><a href="https://ynmuseum.onrender.com/">성경필사 ↗</a></header>
 <section aria-live="polite"><small>YOUNG NAK · TORONTO</small><h1>디지털 역사관</h1><p>창립 50주년 기념 전시</p></section>
-<footer><p>좌우로 드래그하여 둘러보세요</p>
+<footer><p>좌우로 드래그하여 이동하세요</p>
 <nav aria-label="전시 공간">
-<button data-room="3"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M3 19l6-6 3 3 5-6 4 5"/></svg>사진</button>
+<button data-room="-1"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M3 19l6-6 3 3 5-6 4 5"/></svg>사진</button>
 <button data-room="0" aria-current="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-6 10 6H2zm4 2v8m6-8v8m6-8v8M2 21h20"/></svg>중앙홀</button>
 <button data-room="1"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-4v12l-6-4z"/></svg>동영상</button>
 </nav></footer>
