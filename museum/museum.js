@@ -5,7 +5,9 @@ const labels = [
   ['YOUNG NAK · TORONTO','디지털 역사관','창립 50주년 기념 전시'],
   ['FILM GALLERY','영상관','전시 준비 중']
 ]
-const bay = 550
+const muralWidth = 550
+const pierWidth = 76
+const bay = muralWidth + pierWidth
 const focal = 310
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x))
 const rooms = [-1,0,1]
@@ -38,7 +40,8 @@ function pier(x){
   function course(top,bottom,width,z,tone){
     blocks.push({x,top,bottom,width,z,tone})
   }
-  for(let i=0;i<8;i++)course(35+i*26,61+i*26,62,257, .74+.05*Math.cos(i*4))
+  course(-5,315,pierWidth,310,.58)
+  for(let i=0;i<8;i++)course(35+i*26,61+i*26,48,270, .74+.05*Math.cos(i*4))
   for(const [a,b,w,z,t] of [
     [-50,13,80,247,.65],[13,19,94,239,1.1],[19,29,82,245,.86],
     [29,34,72,249,.64],[34,38,69,251,1.15],[239,246,72,249,1.1],
@@ -46,7 +49,7 @@ function pier(x){
     [289,297,104,233,.87]
   ])course(a,b,w,z,t)
 }
-for(const x of [-825,-275,275,825])pier(x)
+for(const index of [-1.5,-.5,.5,1.5])pier(index*bay)
 
 function stoneTexture(){
   const tile=document.createElement('canvas')
@@ -68,7 +71,35 @@ function stoneTexture(){
   return tile
 }
 
-function webGL(tile){
+// Light the clay within each niche, retaining the source photograph's grain.
+function illuminatePottery(){
+  const surface=document.createElement('canvas')
+  surface.width=image.width
+  surface.height=image.height
+  const ctx=surface.getContext('2d')
+  ctx.drawImage(image,0,0)
+  ctx.save()
+  ctx.scale(image.width/muralWidth,image.height/310)
+  for(const x of [19,532]){
+    for(const y of [141,205]){
+      ctx.save()
+      ctx.translate(x,y)
+      ctx.scale(.78,1)
+      const light=ctx.createRadialGradient(0,0,8,0,0,36)
+      light.addColorStop(0,'#ffdeb7')
+      light.addColorStop(1,'#ffdeb700')
+      ctx.globalCompositeOperation='color-dodge'
+      ctx.globalAlpha=.29
+      ctx.fillStyle=light
+      ctx.fillRect(-36,-36,72,72)
+      ctx.restore()
+    }
+  }
+  ctx.restore()
+  return surface
+}
+
+function webGL(tile,mural){
   const B=BABYLON
   const engine=new B.Engine(canvas,true)
   const scene=new B.Scene(engine)
@@ -78,7 +109,8 @@ function webGL(tile){
   wall.disableLighting=true
   wall.emissiveColor=B.Color3.White()
   wall.backFaceCulling=false
-  wall.diffuseTexture=new B.Texture(image.src,scene)
+  wall.diffuseTexture=new B.DynamicTexture('gallery relief',mural,scene,true)
+  wall.diffuseTexture.update()
   const data=new B.VertexData()
   const positions=[],indices=[],uvs=[]
   const cols=110
@@ -86,7 +118,7 @@ function webGL(tile){
     for(let col=0;col<=cols;col++){
       const x=col*5,y=row*5,z=depth(x,y)
       positions.push((x-275)*z/focal,(155-y)*z/focal,z)
-      uvs.push(x/bay,1-y/310)
+      uvs.push(x/muralWidth,1-y/310)
       if(row && col){
         const i=row*(cols+1)+col
         indices.push(i-cols-2,i-1,i,i-cols-2,i,i-cols-1)
@@ -105,8 +137,8 @@ function webGL(tile){
   light.intensity=1.35
   for(const block of blocks){
     const {width,z,x,top,bottom,tone}=block
-    const box=B.MeshBuilder.CreateBox('limestone course',{width,height:bottom-top,depth:320-z},scene)
-    box.position.set(x,155-(top+bottom)/2,(320+z)/2)
+    const box=B.MeshBuilder.CreateBox('limestone course',{width,height:bottom-top,depth:Math.max(.2,310-z)},scene)
+    box.position.set(x,155-(top+bottom)/2,(310+z)/2)
     const material=new B.StandardMaterial('chisel',scene)
     material.diffuseTexture=texture
     material.diffuseColor=new B.Color3(tone,tone,tone)
@@ -123,7 +155,7 @@ function webGL(tile){
 }
 
 // Same fixed-axis projection on devices without WebGL.
-function software(tile){
+function software(tile,mural){
   const ctx=canvas.getContext('2d')
   return ()=>{
     const ratio=Math.min(devicePixelRatio,1.5)
@@ -137,12 +169,17 @@ function software(tile){
     for(const room of rooms){
       const offset=room*bay-position
       if(Math.abs(offset)>innerWidth/scale/2+350)continue
+      // Draw both pottery shelves at full resolution without strip seams.
+      for(const x of [0,500]){
+        ctx.drawImage(mural,x*image.width/muralWidth,0,50*image.width/muralWidth,240*image.height/310,offset+x-275,-155,50.25,240.25)
+      }
       for(let y=0;y<310;y+=5){
         const project=x=>x-275+offset*focal/depth(x,y+2.5)
-        let a=project(0)
-        for(let x=0;x<bay;x+=10){
+        const inset=y<240?50:0
+        let a=project(inset)
+        for(let x=inset;x<muralWidth-inset;x+=10){
           const b=project(x+10)
-          if(b>a)ctx.drawImage(image,x*image.width/bay,y*image.height/310,10*image.width/bay,5*image.height/310,a,y-155,b-a+.4,5.4)
+          if(b>a)ctx.drawImage(mural,x*image.width/muralWidth,y*image.height/310,10*image.width/muralWidth,5*image.height/310,a,y-155,b-a+.4,5.4)
           a=b
         }
       }
@@ -208,7 +245,8 @@ window.onkeydown=e=>{
 window.onresize=resize
 image.onload=()=>{
   const tile=stoneTexture()
-  render=window.BABYLON&&BABYLON.Engine.isSupported()?webGL(tile):software(tile)
+  const mural=illuminatePottery()
+  render=window.BABYLON&&BABYLON.Engine.isSupported()?webGL(tile,mural):software(tile,mural)
   resize()
 }
 image.src='hall.jpg'
