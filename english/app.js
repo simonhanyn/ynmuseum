@@ -1,10 +1,10 @@
 const $=s=>document.querySelector(s),on=(id,f)=>$('#'+id).onclick=f,e=exhibits[+location.hash.slice(1)]||exhibits[0],d=$('dialog'),c=$('#content')
-$('#title').textContent=e.title;$('#fallback').src=e.book;$('#hall').style.backgroundImage='url('+e.room+')';$('.screen').style.backgroundImage='url('+e.poster+')';$('.num').textContent=String(exhibits.indexOf(e)+1).padStart(2,'0')
+$('#title').textContent=e.title;$('#fallback').src=e.book;$('#hall').style.backgroundImage='url('+e.room+')';$('.num').textContent=String(exhibits.indexOf(e)+1).padStart(2,'0')
 function show(html){d.classList.remove('reading');c.innerHTML=html;if(!d.open)d.showModal()}
 on('close',()=>d.close());d.onclose=()=>{if(!d.open){d.classList.remove('reading');c.replaceChildren()}};d.onclick=a=>{if(a.target===d)d.close()}
 on('full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
 if(!document.fullscreenEnabled)$('#full').hidden=true
-on('info',()=>show('<h2>Exhibit guide</h2><p>Open the book to read the ESV handwriting example for Psalms 131–132.</p><p>Select the video kiosk to watch the Bible handwriting video.</p>'))
+on('info',()=>show('<h2>Exhibit guide</h2><p>Open the book to read the ESV handwriting example for Psalms 131–132.</p>'))
 const label = 'Psalms 131–132 · ESV Handwriting Example'
 const pages = [
   {number:1,src:'manual-dec17-1.jpg',label},
@@ -29,7 +29,7 @@ const song = $('#song')
 const toggleMusic = $('#toggleMusic')
 const volume = $('#volume')
 let audioContext, gain
-let watching = false
+
 let pausedByUser = false
 let musicBlocked = false
 let needsTilt = false
@@ -38,7 +38,7 @@ const tiltButton = $('#tilt')
 const mobileReader = matchMedia('(max-width: 899px), (pointer: coarse) and (hover: none)')
 mobileReader.addEventListener?.('change',updateStart)
 function updateStart(){
-  const needMusic = !mobileReader.matches && musicBlocked && !pausedByUser && !watching
+  const needMusic = !mobileReader.matches && musicBlocked && !pausedByUser
   tiltButton.hidden = !needsTilt && !needMusic
   tiltButton.textContent = needsTilt ? (needMusic ? 'Enable music & tilt' : 'Allow tilt') : 'Start music'
   tiltButton.setAttribute('aria-label',tiltButton.textContent)
@@ -81,7 +81,7 @@ toggleMusic.onclick = ()=>{
 song.onplaying = song.onpause = updateMusicButton
 updateMusicButton()
 async function playBackground(gesture = false){
-  if(pausedByUser || watching || (!song.paused && (!audioContext || audioContext.state==='running'))) return
+  if(pausedByUser || (!song.paused && (!audioContext || audioContext.state==='running'))) return
   try {
     if(Math.abs(song.volume-musicLevel())>.01 && !audioContext){
       const AudioEngine = window.AudioContext || window.webkitAudioContext
@@ -108,48 +108,6 @@ async function playBackground(gesture = false){
     } else if(error.name!=='AbortError') console.warn(error)
   }
 }
-let resumeAfterVideo = false
-let filmUrl
-async function loadFilm(player, status){
-  const controller = new AbortController()
-  d.addEventListener('close',()=>controller.abort(),{once:true})
-  try {
-    if(!filmUrl){
-      let completed = 0
-      const parts = await Promise.all(Array.from({length:e.video.parts},async (_,i)=>{
-        const response = await fetch(e.video.prefix+String(i).padStart(2,'0')+'.bin',{signal:controller.signal})
-        if(!response.ok) throw Error(response.status)
-        const part = await response.blob()
-        status.textContent = 'Loading video '+Math.round(++completed/e.video.parts*100)+'%'
-        return part
-      }))
-      const film = new Blob(parts,{type:'video/mp4'})
-      if(film.size!==e.video.bytes) throw Error('Incomplete video')
-      filmUrl = URL.createObjectURL(film)
-    }
-    if(!player.isConnected) return
-    status.remove()
-    player.src = filmUrl
-    player.play().catch(()=>{ player.controls = true })
-  } catch(error){
-    if(controller.signal.aborted) return
-    controller.abort()
-    status.textContent = 'Close and reopen the video to retry.'
-  }
-}
-on('watch',()=>{
-  resumeAfterVideo = !song.paused && !pausedByUser
-  watching = true
-  song.pause()
-  show('<video playsinline controls poster="'+e.poster+'"></video><p role="status">Loading video…</p>')
-  loadFilm(c.querySelector('video'),c.querySelector('[role="status"]'))
-})
-d.addEventListener('close',()=>{
-  if(watching && !d.open){
-    watching = false
-    if(resumeAfterVideo) playBackground(true)
-  }
-})
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const root = document.querySelector('main')
 let origin, frame, x=0, y=0, goalX=0, goalY=0
@@ -219,7 +177,7 @@ if(orientationAPI && touchDevice && !motion.matches){
   if(needsTilt) askTilt(false)
 }
 function activate(event){
-  if(event.target.closest?.('#watch,video,#toggleMusic,#volume') || watching) return
+  if(event.target.closest?.('#toggleMusic,#volume')) return
   if(!pausedByUser && (song.paused || musicBlocked)) playBackground(true)
   if(needsTilt && (event.target.closest?.('#tilt') || !event.target.closest?.('button, a, input, dialog'))) askTilt(true)
 }
