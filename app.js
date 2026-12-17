@@ -7,8 +7,8 @@ if(!document.fullscreenEnabled)$('#full').hidden=true
 on('info',()=>show('<h2>전시 안내</h2><p>책을 눌러 시편 필사 예시와 Q&A를 열어 보세요.</p><p>재생 버튼을 누르면 성경 필사 동영상이 열립니다.</p>'))
 const label = '시편 131–132편 성경필사 작성 예시'
 const pages = [
-  {number:1,src:'leaf-psalms-1.jpg',label},
-  {number:2,src:'leaf-psalms-2.jpg',label},
+  {number:1,src:'manual-dec17-1.jpg',label},
+  {number:2,src:'manual-dec17-2.jpg',label},
   {number:3,src:'handwriting-qa.webp',label:'성경필사 Q&A'}
 ]
 function library(){
@@ -19,6 +19,10 @@ function library(){
     button.onclick = ()=>openDoc(item.number)
     $('.docs').append(button)
   }
+  const pdf=document.createElement('a')
+  pdf.href='manual-dec17.pdf'
+  pdf.textContent='PDF 열기'
+  c.append(pdf)
 }
 on('list',library);on('read',()=>openDoc())
 on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
