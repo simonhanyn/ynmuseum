@@ -25,7 +25,7 @@ function library(){
   c.append(pdf)
 }
 on('list',library);on('read',()=>openDoc())
-on('qr',()=>show('<h2>모바일로 보기</h2><img src="qr.png?v=render-ynmuseum" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
+on('qr',()=>show('<h2>모바일로 보기</h2><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAuQAAALkAQAAAABv3x3IAAADtElEQVR4nO3dS9KbMBBG0a9TmcMOsv9lZQfSCjoDJPQCJ9j/wwq3By4wcMqlSVfLUmOuz4v44xNxCR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHf2bdOtjlcxWSYpmR/edPvblvx0dHR0dHf399MWrkCS5B8nsl3tJs+4h3Zxy6PjYN/x2dHR0dHT0N9B/duepLl1CPs1HkiSvjqJVp91jOWYeGXR0dHR09OvR59Uhom05VFJJny47f6KKmUcGHR0dHR39w/U0D7xK6U/WxV2KZuOc7xP6i4GOjo6Ojv5uel+vdrnStLikuG4XbKhcw+FjOWYeGXR0dHR09Bf1WC/rLV+XdUupXi0fjx772t+Ojo6Ojo7+Bro9nsw9+hvVFdd83C9UaoM+hujo6OjoN9NV75EJ6Q/VtJNGUl2W5iq1uzkp4eiWmUcGHR0dHR39epyvB07pNJq6v1FtOyqLgpegkzXCM48MOjo6Ojr6E9HVqymawrO+OaSrJwVq5808Mujo6Ojo6NfjsF717SOXqqVK1bY8WGWhsKmUtNSr6Ojo6Oh316u8avtcrm1ZMmfOYWlTXPes63laWEebbWYeGXR0dHR09CdiaAjswxRwN8lbr2VSvdKJeWB0dHR09Lvrh/2BS+PCulNwjtIaOBe3rmaCOOy3zjwy6Ojo6OjoL+n11pllL1DD3scwtzCUlN4Ol275bWfdgv+TkUFHR0dHR//HaP5fbSKdxlV18/1md023lmmMmUcGHR0dHR39elR5tZnaDXkV0uLN1O64jKmsWxpj5pFBR0dHR0d/SU8vLXd3999H3X73dUvRLM0Nq50qfqB/QqCjo6Ojo7+bfliv1qelclU7VVwq12Y/TlO5zjwy6Ojo6OjoT0S9z6Z0TwoPrh41Yjry2GeDjo6Ojn47vcmDY6SblrPdrd1RSDeTV9HR0dHR76n3fSHqOClf66OlbRNRUip5FR0dHR399nqTFtN30aykz7SWadlfc672FXEP9Q8PdHR0dHT0d9MP+y3VL4bL7zDvuiylKH2Z8hZX1i2ho6Ojo99YP3//qqS6F3/dY7+0idguhLzFtdvsOvXIoKOjo6OjX4+/5FWvjrZsujb1apVDu9bAkuYeGXR0dHR09OvR59WhmdJWh4ZcuVavkvOq1WF5YyvzwOjo6OjoN9abvBqH/vneXi2zv15917yEtYmZRwYdHR0dHf162GnP/A+IOPPIoKOjo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo7fxBwe8UOoQNhLDAAAAAElFTkSuQmCC" alt="전시실 QR 코드"><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p>'))
 const song = $('#song')
 const toggleMusic = $('#toggleMusic')
 const volume = $('#volume')
